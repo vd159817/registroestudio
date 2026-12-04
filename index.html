@@ -11,7 +11,7 @@
     <!-- Chart.js -->
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     
-    <!-- Google Fonts: Cormorant Garamond / Playfair Display (Serif) & Plus Jakarta Sans (Clean Sans) -->
+    <!-- Google Fonts: Cormorant Garamond & Plus Jakarta Sans & JetBrains Mono -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,600;0,700;1,600&family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -45,7 +45,6 @@
     </script>
 
     <style>
-        /* Estilos base y scrollbar minimalista */
         body {
             background-color: #0d0d0d;
             color: #e5e5e5;
@@ -53,7 +52,6 @@
             -webkit-font-smoothing: antialiased;
         }
 
-        /* Personalización de scrollbar */
         ::-webkit-scrollbar {
             width: 6px;
             height: 6px;
@@ -69,7 +67,6 @@
             background: #C8AD7F;
         }
 
-        /* Animación suave de pulso para el temporizador activo */
         @keyframes pulse-border {
             0%, 100% { border-color: rgba(200, 173, 127, 0.4); box-shadow: 0 0 15px rgba(200, 173, 127, 0.05); }
             50% { border-color: rgba(200, 173, 127, 0.9); box-shadow: 0 0 25px rgba(200, 173, 127, 0.15); }
@@ -78,7 +75,6 @@
             animation: pulse-border 2.5s infinite ease-in-out;
         }
 
-        /* Estilo de inputs de fecha en modo oscuro */
         input[type="date"]::-webkit-calendar-picker-indicator {
             filter: invert(0.8) sepia(0.4) saturate(2) hue-rotate(5deg);
             cursor: pointer;
@@ -87,10 +83,10 @@
 </head>
 <body class="min-h-screen flex flex-col selection:bg-parchment selection:text-obsidian">
 
-    <!-- Notificación Toast Flotante (Reemplazo elegante de alert) -->
-    <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+    <!-- Notificación Toast Flotante -->
+    <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none max-w-sm"></div>
 
-    <!-- Modal de Confirmación Personalizado (Sin usar confirm() nativo) -->
+    <!-- Modal de Confirmación Personalizado -->
     <div id="confirm-modal" class="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
         <div class="bg-charcoal border border-borderline rounded-2xl max-w-md w-full p-6 shadow-2xl transform transition-all">
             <h3 id="confirm-title" class="font-serif text-2xl text-parchment font-bold mb-2">Confirmar acción</h3>
@@ -116,7 +112,6 @@
                 </button>
             </div>
             
-            <!-- Formulario nueva categoría -->
             <form id="add-category-form" class="flex gap-2 mb-5">
                 <input type="text" id="new-category-name" placeholder="Nueva categoría (ej. Filosofía)..." required maxlength="35"
                     class="flex-1 bg-obsidian border border-borderline focus:border-parchment rounded-xl px-3.5 py-2.5 text-sm text-neutral-100 placeholder-neutral-500 outline-none transition">
@@ -127,10 +122,7 @@
                 </button>
             </form>
 
-            <!-- Lista de categorías existentes -->
-            <div class="max-h-60 overflow-y-auto space-y-2 pr-1" id="categories-list-container">
-                <!-- Generado dinámicamente -->
-            </div>
+            <div class="max-h-60 overflow-y-auto space-y-2 pr-1" id="categories-list-container"></div>
         </div>
     </div>
 
@@ -149,8 +141,17 @@
                 </div>
             </div>
 
-            <!-- Controles de Respaldo JSON -->
+            <!-- Controles de Notificaciones y Respaldo JSON -->
             <div class="flex items-center gap-2">
+                <button id="enable-notifications-btn" title="Configurar avisos del navegador"
+                    class="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-obsidian hover:bg-surface border border-borderline text-xs font-medium text-neutral-300 hover:text-parchment transition">
+                    <span id="notif-status-dot" class="w-2 h-2 rounded-full bg-neutral-500"></span>
+                    <svg class="w-4 h-4 text-parchment" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"></path>
+                    </svg>
+                    <span id="notif-btn-text" class="hidden md:inline">Avisos</span>
+                </button>
+
                 <button id="export-json-btn" title="Descargar respaldo JSON"
                     class="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-obsidian hover:bg-surface border border-borderline text-xs font-medium text-neutral-300 hover:text-parchment transition">
                     <svg class="w-4 h-4 text-parchment" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path></svg>
@@ -169,10 +170,9 @@
     <!-- Contenido Principal -->
     <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-8">
 
-        <!-- FILA 1: Resumen Rápido de KPIs (Hoy, Esta Semana, Este Mes) -->
+        <!-- FILA 1: Resumen Rápido de KPIs -->
         <section aria-label="Resumen de métricas">
             <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                <!-- KPI: Hoy -->
                 <div class="bg-charcoal border border-borderline rounded-2xl p-5 flex items-center justify-between hover:border-parchment/40 transition">
                     <div>
                         <p class="text-xs uppercase tracking-wider text-neutral-400 font-medium">Hoy</p>
@@ -184,7 +184,6 @@
                     </div>
                 </div>
 
-                <!-- KPI: Esta Semana -->
                 <div class="bg-charcoal border border-borderline rounded-2xl p-5 flex items-center justify-between hover:border-parchment/40 transition">
                     <div>
                         <p class="text-xs uppercase tracking-wider text-neutral-400 font-medium">Esta Semana (Lun - Dom)</p>
@@ -196,7 +195,6 @@
                     </div>
                 </div>
 
-                <!-- KPI: Este Mes -->
                 <div class="bg-charcoal border border-borderline rounded-2xl p-5 flex items-center justify-between hover:border-parchment/40 transition">
                     <div>
                         <p class="text-xs uppercase tracking-wider text-neutral-400 font-medium" id="stat-month-label">Este Mes</p>
@@ -210,13 +208,12 @@
             </div>
         </section>
 
-        <!-- FILA 2: Panel de Registro (Temporizador / Manual) + Estadísticas Visuales -->
+        <!-- FILA 2: Panel de Registro + Estadísticas Visuales -->
         <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
             
             <!-- COLUMNA IZQUIERDA (5 cols): Registro de Estudio -->
             <section class="lg:col-span-5 bg-charcoal border border-borderline rounded-2xl p-6 flex flex-col justify-between" id="tracker-card">
                 <div>
-                    <!-- Pestañas: Temporizador vs Registro Manual -->
                     <div class="flex items-center justify-between border-b border-borderline pb-4 mb-5">
                         <div class="flex bg-obsidian p-1 rounded-xl border border-borderline w-full">
                             <button id="tab-timer-btn" class="flex-1 py-2 text-xs sm:text-sm font-semibold rounded-lg bg-parchment text-obsidian transition">
@@ -228,7 +225,6 @@
                         </div>
                     </div>
 
-                    <!-- Campos Comunes: Categoría y Tarea Específica -->
                     <div class="space-y-4 mb-6">
                         <div>
                             <div class="flex justify-between items-center mb-1.5">
@@ -237,9 +233,7 @@
                                     + Gestionar categorías
                                 </button>
                             </div>
-                            <select id="study-category" class="w-full bg-obsidian border border-borderline focus:border-parchment rounded-xl px-3.5 py-2.5 text-sm text-neutral-100 outline-none transition">
-                                <!-- Opciones cargadas dinámicamente -->
-                            </select>
+                            <select id="study-category" class="w-full bg-obsidian border border-borderline focus:border-parchment rounded-xl px-3.5 py-2.5 text-sm text-neutral-100 outline-none transition"></select>
                         </div>
 
                         <div>
@@ -260,10 +254,14 @@
                             <div id="timer-display" class="font-mono text-4xl sm:text-5xl font-semibold text-parchment tracking-wider">
                                 00:00:00
                             </div>
-                            <p class="text-xs text-neutral-500 mt-2" id="timer-date-preview">Fecha de registro: Hoy</p>
+                            <!-- Indicadores sutiles de hitos (30m, 45m, 1h) -->
+                            <div class="flex items-center justify-center gap-2 mt-3" id="milestone-pills">
+                                <span data-ms="1800000" class="px-2 py-0.5 rounded text-[10px] font-mono border border-borderline text-neutral-500 transition-colors">30m</span>
+                                <span data-ms="2700000" class="px-2 py-0.5 rounded text-[10px] font-mono border border-borderline text-neutral-500 transition-colors">45m</span>
+                                <span data-ms="3600000" class="px-2 py-0.5 rounded text-[10px] font-mono border border-borderline text-neutral-500 transition-colors">1h</span>
+                            </div>
                         </div>
 
-                        <!-- Botones de Control del Temporizador -->
                         <div class="grid grid-cols-3 gap-2.5">
                             <button id="btn-timer-start" class="col-span-1 py-3 px-3 rounded-xl bg-parchment hover:bg-parchment-light text-obsidian font-semibold text-sm flex items-center justify-center gap-1.5 transition shadow-lg shadow-parchment/10">
                                 <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM9.555 7.168A1 1 0 008 8v4a1 1 0 001.555.832l3-2a1 1 0 000-1.664l-3-2z" clip-rule="evenodd"></path></svg>
@@ -327,7 +325,6 @@
                             <p class="text-xs text-neutral-400">Distribución diaria y desglose por materia</p>
                         </div>
                         
-                        <!-- Filtro de periodo para el desglose de categorías -->
                         <div class="flex bg-obsidian p-1 rounded-xl border border-borderline self-start sm:self-auto">
                             <button data-period="today" class="period-filter-btn px-3 py-1.5 text-xs font-medium rounded-lg text-neutral-400 hover:text-neutral-200 transition">Hoy</button>
                             <button data-period="week" class="period-filter-btn px-3 py-1.5 text-xs font-medium rounded-lg bg-parchment text-obsidian transition">Semana</button>
@@ -336,7 +333,6 @@
                         </div>
                     </div>
 
-                    <!-- Gráfico de Barras: Actividad Diaria de la Semana Actual -->
                     <div class="mb-6">
                         <div class="flex justify-between items-center mb-2">
                             <h3 class="text-xs font-semibold uppercase tracking-wider text-neutral-300">Actividad Diaria (Semana Actual)</h3>
@@ -347,21 +343,18 @@
                         </div>
                     </div>
 
-                    <!-- Desglose por Categoría (Barras de progreso limpias) -->
                     <div>
                         <div class="flex justify-between items-center mb-3">
                             <h3 class="text-xs font-semibold uppercase tracking-wider text-neutral-300" id="breakdown-title">Desglose por Categoría (Esta Semana)</h3>
                             <span class="text-xs font-mono text-parchment" id="breakdown-total-label">0h 00m</span>
                         </div>
-                        <div id="category-breakdown-list" class="space-y-3 max-h-48 overflow-y-auto pr-1">
-                            <!-- Generado dinámicamente -->
-                        </div>
+                        <div id="category-breakdown-list" class="space-y-3 max-h-48 overflow-y-auto pr-1"></div>
                     </div>
                 </div>
             </section>
         </div>
 
-        <!-- FILA 3: Historial Reciente de Sesiones con Filtros -->
+        <!-- FILA 3: Historial Reciente de Sesiones -->
         <section class="bg-charcoal border border-borderline rounded-2xl p-6">
             <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-borderline pb-4 mb-5">
                 <div>
@@ -369,7 +362,6 @@
                     <p class="text-xs text-neutral-400">Historial detallado de tus bloques de estudio</p>
                 </div>
 
-                <!-- Filtros de Búsqueda y Categoría -->
                 <div class="flex flex-col sm:flex-row gap-2.5">
                     <div class="relative">
                         <input type="text" id="search-history-input" placeholder="Buscar tarea o tema..."
@@ -379,12 +371,10 @@
 
                     <select id="filter-history-category" class="bg-obsidian border border-borderline focus:border-parchment rounded-xl px-3.5 py-2 text-xs text-neutral-200 outline-none transition">
                         <option value="ALL">Todas las categorías</option>
-                        <!-- Opciones dinámicas -->
                     </select>
                 </div>
             </div>
 
-            <!-- Tabla / Lista Responsiva de Registros -->
             <div class="overflow-x-auto">
                 <table class="w-full text-left border-collapse">
                     <thead>
@@ -396,13 +386,10 @@
                             <th class="py-3 px-4 font-semibold text-center w-16">Acción</th>
                         </tr>
                     </thead>
-                    <tbody id="history-table-body" class="divide-y divide-borderline/60 text-sm">
-                        <!-- Filas generadas dinámicamente -->
-                    </tbody>
+                    <tbody id="history-table-body" class="divide-y divide-borderline/60 text-sm"></tbody>
                 </table>
             </div>
 
-            <!-- Estado vacío -->
             <div id="empty-history-state" class="hidden py-12 text-center">
                 <p class="font-serif text-xl text-neutral-400">No hay sesiones registradas que coincidan</p>
                 <p class="text-xs text-neutral-500 mt-1">Inicia el temporizador o añade un registro manual para comenzar tu bitácora.</p>
@@ -411,7 +398,6 @@
 
     </main>
 
-    <!-- Footer discreto -->
     <footer class="border-t border-borderline py-4 text-center text-xs text-neutral-500">
         Cronos Estudio &bull; Almacenamiento local privado en tu navegador
     </footer>
@@ -427,7 +413,6 @@
             TIMER_STATE: 'cronos_estudio_timer_v1'
         };
 
-        // Categorías predeterminadas solicitadas
         const DEFAULT_CATEGORIES = [
             { id: 'cat-psicologia', name: 'Psicología', color: '#C8AD7F' },
             { id: 'cat-derecho', name: 'Derecho y Criminología', color: '#8FA893' },
@@ -436,16 +421,24 @@
             { id: 'cat-lectura', name: 'Lectura', color: '#D4A373' }
         ];
 
+        // Hitos de tiempo en milisegundos (30 min, 45 min, 1 hora)
+        const TIME_MILESTONES = [
+            { ms: 30 * 60 * 1000, label: '30 minutos' },
+            { ms: 45 * 60 * 1000, label: '45 minutos' },
+            { ms: 60 * 60 * 1000, label: '1 hora' }
+        ];
+
         let state = {
             sessions: [],
             categories: [],
-            currentPeriodFilter: 'week', // 'today' | 'week' | 'month' | 'all'
+            currentPeriodFilter: 'week',
             historySearch: '',
             historyCategoryFilter: 'ALL',
             timer: {
                 isRunning: false,
-                startTime: null,      // timestamp ms cuando se presionó iniciar
-                accumulatedMs: 0      // ms acumulados antes de la última pausa
+                startTime: null,
+                accumulatedMs: 0,
+                notifiedMilestones: [] // Guarda los ms de los hitos ya notificados en la sesión actual
             }
         };
 
@@ -453,9 +446,138 @@
         let weeklyChartInstance = null;
 
         /**
+         * SISTEMA DE NOTIFICACIONES SUTILES (NATIVAS + AUDIO SUAVE + TOAST)
+         */
+        function playSubtleChime(type = 'milestone') {
+            try {
+                const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                if (!AudioCtx) return;
+                const ctx = new AudioCtx();
+                const osc = ctx.createOscillator();
+                const gain = ctx.createGain();
+
+                osc.type = 'sine';
+                // Frecuencia cálida y discreta (528 Hz para hitos, 440 Hz al iniciar)
+                osc.frequency.setValueAtTime(type === 'start' ? 440 : 528, ctx.currentTime);
+                if (type === 'milestone') {
+                    osc.frequency.exponentialRampToValueAtTime(660, ctx.currentTime + 0.18);
+                }
+
+                // Volumen muy sutil (0.04) con desvanecimiento suave
+                gain.gain.setValueAtTime(0.001, ctx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.04, ctx.currentTime + 0.04);
+                gain.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + 0.45);
+
+                osc.connect(gain);
+                gain.connect(ctx.destination);
+
+                osc.start();
+                osc.stop(ctx.currentTime + 0.46);
+            } catch (e) {
+                // Ignorar si el navegador bloquea el contexto de audio antes de interacción
+            }
+        }
+
+        function updateNotificationStatusUI() {
+            const dot = document.getElementById('notif-status-dot');
+            const text = document.getElementById('notif-btn-text');
+            if (!('Notification' in window)) {
+                dot.className = 'w-2 h-2 rounded-full bg-neutral-600';
+                text.textContent = 'Sin soporte';
+                return;
+            }
+
+            if (Notification.permission === 'granted') {
+                dot.className = 'w-2 h-2 rounded-full bg-emerald-400';
+                text.textContent = 'Avisos activos';
+            } else if (Notification.permission === 'denied') {
+                dot.className = 'w-2 h-2 rounded-full bg-red-400';
+                text.textContent = 'Avisos bloqueados';
+            } else {
+                dot.className = 'w-2 h-2 rounded-full bg-amber-400 animate-pulse';
+                text.textContent = 'Activar avisos';
+            }
+        }
+
+        async function requestNotificationPermission(silent = false) {
+            if (!('Notification' in window)) return;
+            if (Notification.permission === 'default') {
+                const permission = await Notification.requestPermission();
+                updateNotificationStatusUI();
+                if (permission === 'granted' && !silent) {
+                    showToast('Notificaciones del sistema activadas.');
+                }
+            } else if (Notification.permission === 'denied' && !silent) {
+                showToast('Permiso bloqueado en tu navegador. Actívalo desde el ícono del candado en la barra de direcciones.', 'error');
+            } else if (Notification.permission === 'granted' && !silent) {
+                showToast('Los avisos del sistema ya están activos.');
+            }
+        }
+
+        function sendSubtleNotification(title, body, soundType = 'milestone') {
+            // 1. Aviso visual flotante dentro de la app
+            showToast(`${title}: ${body}`, 'info', 4800);
+
+            // 2. Tono acústico sutil
+            playSubtleChime(soundType);
+
+            // 3. Notificación nativa del navegador (visible aunque cambies de pestaña)
+            if ('Notification' in window && Notification.permission === 'granted') {
+                try {
+                    const notif = new Notification(title, {
+                        body: body,
+                        silent: true, // Evita el sonido estridente por defecto del sistema operativo
+                        tag: 'cronos-estudio-alert'
+                    });
+                    setTimeout(() => notif.close(), 6000);
+                } catch (err) {
+                    console.warn('No se pudo mostrar notificación nativa:', err);
+                }
+            }
+        }
+
+        function checkTimerMilestones(elapsedMs) {
+            if (!state.timer.notifiedMilestones) {
+                state.timer.notifiedMilestones = [];
+            }
+
+            let stateChanged = false;
+
+            TIME_MILESTONES.forEach(m => {
+                if (elapsedMs >= m.ms && !state.timer.notifiedMilestones.includes(m.ms)) {
+                    state.timer.notifiedMilestones.push(m.ms);
+                    stateChanged = true;
+
+                    const catName = getCategoryById(document.getElementById('study-category').value).name;
+                    sendSubtleNotification(
+                        `Tiempo activo: ${m.label}`,
+                        `Has completado ${m.label} en ${catName}.`,
+                        'milestone'
+                    );
+                }
+            });
+
+            if (stateChanged) {
+                saveTimerState();
+                updateMilestonePillsUI(elapsedMs);
+            }
+        }
+
+        function updateMilestonePillsUI(elapsedMs) {
+            const notified = state.timer.notifiedMilestones || [];
+            document.querySelectorAll('#milestone-pills span').forEach(pill => {
+                const ms = Number(pill.getAttribute('data-ms'));
+                if (notified.includes(ms) || elapsedMs >= ms) {
+                    pill.className = 'px-2 py-0.5 rounded text-[10px] font-mono border border-parchment/60 bg-parchment/15 text-parchment transition-colors';
+                } else {
+                    pill.className = 'px-2 py-0.5 rounded text-[10px] font-mono border border-borderline text-neutral-500 transition-colors';
+                }
+            });
+        }
+
+        /**
          * UTILIDADES DE FECHA Y TIEMPO
          */
-        // Retorna YYYY-MM-DD en hora local
         function getLocalDateString(dateObj = new Date()) {
             const year = dateObj.getFullYear();
             const month = String(dateObj.getMonth() + 1).padStart(2, '0');
@@ -463,7 +585,6 @@
             return `${year}-${month}-${day}`;
         }
 
-        // Formatea segundos a HH:MM:SS
         function formatClock(totalSeconds) {
             const hrs = Math.floor(totalSeconds / 3600);
             const mins = Math.floor((totalSeconds % 3600) / 60);
@@ -471,7 +592,6 @@
             return [hrs, mins, secs].map(v => String(v).padStart(2, '0')).join(':');
         }
 
-        // Formatea minutos totales a "Xh YYm"
         function formatDurationHuman(totalMinutes) {
             const minsRounded = Math.round(totalMinutes);
             const hrs = Math.floor(minsRounded / 60);
@@ -480,10 +600,9 @@
             return `${hrs}h ${String(mins).padStart(2, '0')}m`;
         }
 
-        // Obtiene el rango de fechas (Lunes a Domingo) de la semana actual
         function getCurrentWeekBounds() {
             const now = new Date();
-            const dayOfWeek = now.getDay(); // 0 (Dom) - 6 (Sab)
+            const dayOfWeek = now.getDay();
             const diffToMonday = dayOfWeek === 0 ? -6 : 1 - dayOfWeek;
             
             const monday = new Date(now);
@@ -497,7 +616,6 @@
             return { monday, sunday };
         }
 
-        // Formatea YYYY-MM-DD a texto legible en español (ej. "03 dic 2026")
         function formatReadableDate(dateStr) {
             const [y, m, d] = dateStr.split('-').map(Number);
             const date = new Date(y, m - 1, d);
@@ -527,7 +645,13 @@
 
                 const savedTimer = localStorage.getItem(STORAGE_KEYS.TIMER_STATE);
                 if (savedTimer) {
-                    state.timer = JSON.parse(savedTimer);
+                    const parsed = JSON.parse(savedTimer);
+                    state.timer = {
+                        isRunning: Boolean(parsed.isRunning),
+                        startTime: parsed.startTime || null,
+                        accumulatedMs: parsed.accumulatedMs || 0,
+                        notifiedMilestones: Array.isArray(parsed.notifiedMilestones) ? parsed.notifiedMilestones : []
+                    };
                 }
             } catch (error) {
                 console.error('Error cargando datos locales:', error);
@@ -550,18 +674,20 @@
         }
 
         /**
-         * SISTEMA DE NOTIFICACIONES Y MODAL DE CONFIRMACIÓN
+         * TOAST FLOTANTE Y MODAL DE CONFIRMACIÓN
          */
-        function showToast(message, type = 'success') {
+        function showToast(message, type = 'success', duration = 3400) {
             const container = document.getElementById('toast-container');
             const toast = document.createElement('div');
             
-            const borderClass = type === 'error' ? 'border-red-500/50 text-red-200' : 'border-parchment/50 text-parchment';
-            toast.className = `bg-charcoal border ${borderClass} px-4 py-3 rounded-xl shadow-2xl text-xs font-medium flex items-center gap-2.5 pointer-events-auto transform transition-all duration-300 translate-y-2 opacity-0`;
+            const borderClass = type === 'error'
+                ? 'border-red-500/50 text-red-200'
+                : 'border-parchment/60 text-neutral-100';
+            toast.className = `bg-charcoal/95 backdrop-blur-md border ${borderClass} px-4 py-3 rounded-xl shadow-2xl text-xs font-medium flex items-center gap-2.5 pointer-events-auto transform transition-all duration-300 translate-y-2 opacity-0`;
             
             toast.innerHTML = `
-                <span class="w-2 h-2 rounded-full ${type === 'error' ? 'bg-red-500' : 'bg-parchment'}"></span>
-                <span>${message}</span>
+                <span class="w-2 h-2 rounded-full flex-shrink-0 ${type === 'error' ? 'bg-red-500' : 'bg-parchment'}"></span>
+                <span class="leading-relaxed">${escapeHTML(message)}</span>
             `;
             
             container.appendChild(toast);
@@ -572,7 +698,7 @@
             setTimeout(() => {
                 toast.classList.add('opacity-0', 'translate-y-2');
                 setTimeout(() => toast.remove(), 300);
-            }, 3200);
+            }, duration);
         }
 
         function openConfirmModal(title, message, onConfirm) {
@@ -643,7 +769,7 @@
                 item.innerHTML = `
                     <div class="flex items-center gap-2.5">
                         <span class="w-3.5 h-3.5 rounded-full flex-shrink-0" style="background-color: ${cat.color}"></span>
-                        <span class="text-sm text-neutral-200 font-medium">${cat.name}</span>
+                        <span class="text-sm text-neutral-200 font-medium">${escapeHTML(cat.name)}</span>
                     </div>
                     <button type="button" data-cat-id="${cat.id}" class="delete-cat-btn text-neutral-500 hover:text-red-400 p-1 transition" title="Eliminar categoría">
                         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path></svg>
@@ -687,6 +813,10 @@
             const elapsedMs = getElapsedMs();
             const totalSeconds = Math.floor(elapsedMs / 1000);
             document.getElementById('timer-display').textContent = formatClock(totalSeconds);
+            
+            if (state.timer.isRunning) {
+                checkTimerMilestones(elapsedMs);
+            }
         }
 
         function syncTimerControlsUI() {
@@ -698,7 +828,8 @@
             const badge = document.getElementById('timer-status-badge');
             const card = document.getElementById('tracker-card');
 
-            const hasTime = getElapsedMs() > 0;
+            const elapsedMs = getElapsedMs();
+            const hasTime = elapsedMs > 0;
 
             if (state.timer.isRunning) {
                 startBtn.disabled = true;
@@ -728,15 +859,29 @@
                 }
                 card.classList.remove('timer-active');
             }
+            updateMilestonePillsUI(elapsedMs);
             updateTimerDisplay();
         }
 
-        function startTimer() {
+        async function startTimer() {
             if (state.timer.isRunning) return;
+
+            // Solicitar permiso de notificación la primera vez que se inicia el reloj
+            if ('Notification' in window && Notification.permission === 'default') {
+                await requestNotificationPermission(true);
+            }
+
             state.timer.isRunning = true;
             state.timer.startTime = Date.now();
             saveTimerState();
             syncTimerControlsUI();
+
+            // Notificación sutil al poner en marcha
+            sendSubtleNotification(
+                'Poner en marcha',
+                'No olvides detener el tiempo al finalizar tu sesión.',
+                'start'
+            );
 
             clearInterval(timerInterval);
             timerInterval = setInterval(updateTimerDisplay, 250);
@@ -756,6 +901,7 @@
             state.timer.isRunning = false;
             state.timer.startTime = null;
             state.timer.accumulatedMs = 0;
+            state.timer.notifiedMilestones = [];
             saveTimerState();
             clearInterval(timerInterval);
             syncTimerControlsUI();
@@ -763,7 +909,7 @@
 
         function stopAndSaveTimer() {
             const elapsedMs = getElapsedMs();
-            const minutes = Math.max(1, Math.round(elapsedMs / 60000)); // Mínimo 1 minuto al guardar sesión válida
+            const minutes = Math.max(1, Math.round(elapsedMs / 60000));
             
             const categoryId = document.getElementById('study-category').value;
             const descriptionInput = document.getElementById('study-description');
@@ -790,12 +936,11 @@
                 categoryId,
                 description,
                 minutes: Number(minutes),
-                date, // YYYY-MM-DD
+                date,
                 createdAt: Date.now()
             };
 
             state.sessions.unshift(newSession);
-            // Ordenar por fecha descendente y luego por creación
             state.sessions.sort((a, b) => b.date.localeCompare(a.date) || b.createdAt - a.createdAt);
             saveSessions();
             updateAllUI();
@@ -819,7 +964,7 @@
          */
         function calculateMetrics() {
             const todayStr = getLocalDateString();
-            const currentMonthPrefix = todayStr.slice(0, 7); // YYYY-MM
+            const currentMonthPrefix = todayStr.slice(0, 7);
             const { monday, sunday } = getCurrentWeekBounds();
             const mondayStr = getLocalDateString(monday);
             const sundayStr = getLocalDateString(sunday);
@@ -828,16 +973,13 @@
             let weekMins = 0, weekCount = 0;
             let monthMins = 0, monthCount = 0;
 
-            // Arreglo de 7 días para la semana actual (Lun = 0 ... Dom = 6)
             const dailyWeekMinutes = [0, 0, 0, 0, 0, 0, 0];
 
             state.sessions.forEach(s => {
-                // Hoy
                 if (s.date === todayStr) {
                     todayMins += s.minutes;
                     todayCount++;
                 }
-                // Esta Semana
                 if (s.date >= mondayStr && s.date <= sundayStr) {
                     weekMins += s.minutes;
                     weekCount++;
@@ -847,14 +989,12 @@
                     const dayIdx = dateObj.getDay() === 0 ? 6 : dateObj.getDay() - 1;
                     dailyWeekMinutes[dayIdx] += s.minutes;
                 }
-                // Este Mes
                 if (s.date.startsWith(currentMonthPrefix)) {
                     monthMins += s.minutes;
                     monthCount++;
                 }
             });
 
-            // Actualizar tarjetas KPI
             document.getElementById('stat-today-time').textContent = formatDurationHuman(todayMins);
             document.getElementById('stat-today-sessions').textContent = `${todayCount} ${todayCount === 1 ? 'sesión registrada' : 'sesiones registradas'}`;
 
@@ -866,7 +1006,6 @@
             document.getElementById('stat-month-time').textContent = formatDurationHuman(monthMins);
             document.getElementById('stat-month-sessions').textContent = `${monthCount} ${monthCount === 1 ? 'sesión registrada' : 'sesiones registradas'}`;
 
-            // Promedio diario de la semana
             const avgDaily = Math.round(weekMins / 7);
             document.getElementById('weekly-avg-label').textContent = `Promedio: ${formatDurationHuman(avgDaily)} / día`;
 
@@ -953,7 +1092,6 @@
             };
             document.getElementById('breakdown-title').textContent = `Desglose por Categoría (${periodLabels[period]})`;
 
-            // Filtrar sesiones según el periodo seleccionado
             const filtered = state.sessions.filter(s => {
                 if (period === 'today') return s.date === todayStr;
                 if (period === 'week') return s.date >= mondayStr && s.date <= sundayStr;
@@ -979,7 +1117,6 @@
                 return;
             }
 
-            // Ordenar categorías de mayor a menor tiempo
             const sortedEntries = Object.entries(totalsByCat).sort((a, b) => b[1] - a[1]);
 
             sortedEntries.forEach(([catId, mins]) => {
@@ -992,7 +1129,7 @@
                     <div class="flex justify-between items-center text-xs">
                         <div class="flex items-center gap-2">
                             <span class="w-2.5 h-2.5 rounded-full" style="background-color: ${cat.color}"></span>
-                            <span class="text-neutral-200 font-medium">${cat.name}</span>
+                            <span class="text-neutral-200 font-medium">${escapeHTML(cat.name)}</span>
                         </div>
                         <div class="font-mono text-neutral-400">
                             <span class="text-neutral-200">${formatDurationHuman(mins)}</span>
@@ -1044,7 +1181,7 @@
                     <td class="py-3.5 px-4 whitespace-nowrap">
                         <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-medium bg-obsidian border border-borderline text-neutral-200">
                             <span class="w-2 h-2 rounded-full" style="background-color: ${cat.color}"></span>
-                            ${cat.name}
+                            ${escapeHTML(cat.name)}
                         </span>
                     </td>
                     <td class="py-3.5 px-4 text-neutral-200 text-xs sm:text-sm max-w-md">
@@ -1139,21 +1276,24 @@
             loadFromStorage();
             renderCategorySelects();
             updateAllUI();
+            updateNotificationStatusUI();
 
-            // Configurar fecha por defecto en formulario manual
             document.getElementById('manual-date').value = getLocalDateString();
 
-            // Reloj en vivo del pie de tarjeta
             updateLiveClock();
             setInterval(updateLiveClock, 15000);
 
-            // Reanudar intervalo si el temporizador estaba corriendo al recargar la página
             if (state.timer.isRunning) {
                 timerInterval = setInterval(updateTimerDisplay, 250);
             }
             syncTimerControlsUI();
 
-            // --- Pestañas Temporizador / Manual ---
+            // Botón de permisos de notificación
+            document.getElementById('enable-notifications-btn').addEventListener('click', () => {
+                requestNotificationPermission(false);
+            });
+
+            // Pestañas Temporizador / Manual
             const tabTimerBtn = document.getElementById('tab-timer-btn');
             const tabManualBtn = document.getElementById('tab-manual-btn');
             const viewTimer = document.getElementById('view-timer');
@@ -1173,7 +1313,7 @@
                 viewTimer.classList.add('hidden');
             });
 
-            // --- Controles Temporizador ---
+            // Controles Temporizador
             document.getElementById('btn-timer-start').addEventListener('click', startTimer);
             document.getElementById('btn-timer-pause').addEventListener('click', pauseTimer);
             document.getElementById('btn-timer-save').addEventListener('click', stopAndSaveTimer);
@@ -1184,7 +1324,7 @@
                 });
             });
 
-            // --- Formulario Registro Manual ---
+            // Formulario Registro Manual
             viewManual.addEventListener('submit', (e) => {
                 e.preventDefault();
                 const hours = parseInt(document.getElementById('manual-hours').value, 10) || 0;
@@ -1209,7 +1349,7 @@
                 showToast(`Registro añadido (${formatDurationHuman(totalMinutes)})`);
             });
 
-            // --- Modal Categorías ---
+            // Modal Categorías
             const catModal = document.getElementById('categories-modal');
             document.getElementById('open-categories-btn').addEventListener('click', () => {
                 renderCategoriesModalList();
@@ -1239,13 +1379,12 @@
                 renderCategorySelects();
                 renderCategoriesModalList();
                 
-                // Seleccionar automáticamente la recién creada
                 document.getElementById('study-category').value = newCat.id;
                 nameInput.value = '';
                 showToast(`Categoría "${name}" añadida.`);
             });
 
-            // --- Filtros de Periodo (Estadísticas) ---
+            // Filtros de Periodo
             document.querySelectorAll('.period-filter-btn').forEach(btn => {
                 btn.addEventListener('click', () => {
                     document.querySelectorAll('.period-filter-btn').forEach(b => {
@@ -1258,7 +1397,7 @@
                 });
             });
 
-            // --- Filtros de Bitácora / Historial ---
+            // Filtros de Bitácora
             document.getElementById('search-history-input').addEventListener('input', (e) => {
                 state.historySearch = e.target.value;
                 renderHistoryTable();
@@ -1269,7 +1408,7 @@
                 renderHistoryTable();
             });
 
-            // --- Exportar / Importar JSON ---
+            // Exportar / Importar JSON
             document.getElementById('export-json-btn').addEventListener('click', exportBackupJSON);
             document.getElementById('import-json-input').addEventListener('change', (e) => {
                 if (e.target.files && e.target.files[0]) {
