@@ -118,11 +118,15 @@
 <script>
 (function () {
   var KEY = 'tiempo_sesiones', SKEY = 'tiempo_estado';
+  var lienzo = document.getElementById('lienzo');
   var cronoEl = document.getElementById('crono');
   var etiqEl = document.getElementById('etiqueta');
   var btnGuardar = document.getElementById('guardar');
   var avisoEl = document.getElementById('aviso');
+  var btnHistorial = document.getElementById('historial');
   var panel = document.getElementById('panel');
+  var btnCerrar = document.getElementById('cerrar-panel');
+  var btnCompartir = document.getElementById('compartir');
   var lista = document.getElementById('lista');
   var btnBorrar = document.getElementById('borrar');
 
@@ -180,4 +184,187 @@
     btnGuardar.classList.toggle('visible', ms >= 1000);
   }
 
-  function
+  function ciclo() {
+    actualizarVista();
+    if (estado.corriendo) {
+      rafId = requestAnimationFrame(ciclo);
+    }
+  }
+
+  function alternarCrono() {
+    if (estado.corriendo) {
+      estado.acumulado += Date.now() - estado.inicio;
+      estado.inicio = null;
+      estado.corriendo = false;
+      cancelAnimationFrame(rafId);
+      mostrarAviso('pausado');
+    } else {
+      estado.inicio = Date.now();
+      estado.corriendo = true;
+      ciclo();
+    }
+    save(SKEY, estado);
+    actualizarVista();
+  }
+
+  // Tocar el fondo o el reloj inicia/pausa (evita dispararse al escribir o guardar)
+  lienzo.addEventListener('click', function (e) {
+    if (e.target === etiqEl || e.target === btnGuardar) return;
+    if (document.activeElement === etiqEl) {
+      etiqEl.blur();
+      return;
+    }
+    alternarCrono();
+  });
+
+  // Guardar nota automáticamente mientras se escribe
+  etiqEl.addEventListener('input', function () {
+    estado.nota = etiqEl.value;
+    save(SKEY, estado);
+  });
+
+  etiqEl.addEventListener('keydown', function (e) {
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      etiqEl.blur();
+    }
+  });
+
+  // Guardar sesión en el historial
+  btnGuardar.addEventListener('click', function (e) {
+    e.stopPropagation();
+    var ms = msActuales();
+    if (ms < 1000) return;
+
+    var sesiones = load(KEY, []);
+    sesiones.unshift({
+      id: Date.now(),
+      fecha: fmtFecha(new Date()),
+      duracionMs: ms,
+      duracionTxt: fmtDuracion(ms),
+      nota: etiqEl.value.trim()
+    });
+    save(KEY, sesiones);
+
+    cancelAnimationFrame(rafId);
+    estado = { corriendo: false, inicio: null, acumulado: 0, nota: '' };
+    quitar(SKEY);
+    etiqEl.value = '';
+    actualizarVista();
+    mostrarAviso('sesión guardada');
+  });
+
+  // Renderizar lista del historial
+  function renderHistorial() {
+    var sesiones = load(KEY, []);
+    lista.innerHTML = '';
+
+    if (!sesiones.length) {
+      var vacio = document.createElement('div');
+      vacio.className = 'vacio';
+      vacio.textContent = 'sin sesiones registradas';
+      lista.appendChild(vacio);
+      return;
+    }
+
+    sesiones.forEach(function (s) {
+      var item = document.createElement('div');
+      item.className = 'sesion-item';
+
+      var info = document.createElement('div');
+      info.className = 'sesion-info';
+
+      var fecha = document.createElement('div');
+      fecha.className = 'sesion-fecha';
+      fecha.textContent = s.fecha;
+
+      var nota = document.createElement('div');
+      nota.className = 'sesion-nota' + (s.nota ? '' : ' sin-nota');
+      nota.textContent = s.nota || 'sin actividad';
+
+      var dur = document.createElement('div');
+      dur.className = 'sesion-duracion';
+      dur.textContent = s.duracionTxt;
+
+      info.appendChild(fecha);
+      info.appendChild(nota);
+      item.appendChild(info);
+      item.appendChild(dur);
+      lista.appendChild(item);
+    });
+  }
+
+  // Abrir / cerrar historial
+  btnHistorial.addEventListener('click', function () {
+    renderHistorial();
+    panel.classList.add('abierto');
+  });
+
+  btnCerrar.addEventListener('click', function () {
+    panel.classList.remove('abierto');
+    resetBorrar();
+  });
+
+  // Compartir o descargar .txt
+  btnCompartir.addEventListener('click', function () {
+    var sesiones = load(KEY, []);
+    if (!sesiones.length) {
+      mostrarAviso('nada que compartir');
+      return;
+    }
+
+    var texto = sesiones.map(function (s) {
+      return s.fecha + ' — ' + s.duracionTxt + (s.nota ? ' | ' + s.nota : '');
+    }).join('\n');
+
+    var blob = new Blob([texto], { type: 'text/plain;charset=utf-8' });
+    var archivo = new File([blob], 'tiempo-sesiones.txt', { type: 'text/plain' });
+
+    if (navigator.canShare && navigator.canShare({ files: [archivo] })) {
+      navigator.share({ files: [archivo], title: 'Historial de Tiempo' }).catch(function () {});
+    } else {
+      var url = URL.createObjectURL(blob);
+      var a = document.createElement('a');
+      a.href = url;
+      a.download = 'tiempo-sesiones.txt';
+      a.click();
+      URL.revokeObjectURL(url);
+      mostrarAviso('archivo descargado');
+    }
+  });
+
+  // Doble toque de seguridad para borrar todo
+  function resetBorrar() {
+    armado = false;
+    clearTimeout(tBorrar);
+    btnBorrar.textContent = 'borrar todo';
+    btnBorrar.style.color = '';
+  }
+
+  btnBorrar.addEventListener('click', function () {
+    var sesiones = load(KEY, []);
+    if (!sesiones.length) return;
+
+    if (!armado) {
+      armado = true;
+      btnBorrar.textContent = '¿confirmar?';
+      btnBorrar.style.color = '#e8e8e3';
+      tBorrar = setTimeout(resetBorrar, 3000);
+    } else {
+      quitar(KEY);
+      resetBorrar();
+      renderHistorial();
+      mostrarAviso('historial borrado');
+    }
+  });
+
+  // Inicialización al cargar
+  if (estado.corriendo) {
+    ciclo();
+  } else {
+    actualizarVista();
+  }
+})();
+</script>
+</body>
+</html>
