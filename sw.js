@@ -1,4 +1,4 @@
-const CACHE = 'calc-amoled-v1';
+const CACHE = 'tiempo-amoled-v1';
 const ASSETS = [
   './',
   './index.html',

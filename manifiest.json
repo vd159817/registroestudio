@@ -1,6 +1,6 @@
 {
-  "name": "Calculadora",
-  "short_name": "Calculadora",
+  "name": "Tiempo",
+  "short_name": "Tiempo",
   "start_url": "./index.html",
   "scope": "./",
   "display": "fullscreen",
