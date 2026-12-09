@@ -1,1422 +1,358 @@
-<!DOCTYPE html>
-<html lang="es" class="dark">
+<!doctype html>
+<html lang="es">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Cronos Estudio | Registro y Análisis</title>
-    
-    <!-- Tailwind CSS -->
-    <script src="https://cdn.tailwindcss.com"></script>
-    
-    <!-- Chart.js -->
-    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-    
-    <!-- Google Fonts: Cormorant Garamond & Plus Jakarta Sans & JetBrains Mono -->
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,600;0,700;1,600&family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title>Tiempo</title>
+<meta name="theme-color" content="#000000">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Tiempo">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+  :root { --bg:#000000; --fg:#e8e8e3; --muted:#6b6b67; }
+  * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  html, body {
+    margin:0; height:100%; overflow:hidden; background:var(--bg); color:var(--fg);
+    font-family: Georgia, 'Times New Roman', serif;
+    user-select:none;
+  }
+  main {
+    height:100dvh; display:flex; flex-direction:column; align-items:center;
+    justify-content:center; padding:0 7vw; position:relative; cursor:pointer;
+  }
+  #aviso {
+    position:fixed; top:max(24px, env(safe-area-inset-top)); left:50%; transform:translateX(-50%);
+    font-size:.85rem; font-style:italic; letter-spacing:.12em; color:var(--muted);
+    opacity:0; transition:opacity .3s; pointer-events:none; text-align:center; z-index:15;
+  }
+  #aviso.visible { opacity:.85; }
 
-    <!-- Configuración personalizada de Tailwind -->
-    <script>
-        tailwind.config = {
-            darkMode: 'class',
-            theme: {
-                extend: {
-                    colors: {
-                        obsidian: '#0d0d0d',
-                        charcoal: '#141414',
-                        surface: '#1c1c1c',
-                        borderline: '#2a2a2a',
-                        parchment: {
-                            DEFAULT: '#C8AD7F',
-                            light: '#DFC79C',
-                            dark: '#9E855B',
-                            muted: 'rgba(200, 173, 127, 0.15)'
-                        }
-                    },
-                    fontFamily: {
-                        serif: ['"Cormorant Garamond"', 'Georgia', 'serif'],
-                        sans: ['"Plus Jakarta Sans"', 'system-ui', 'sans-serif'],
-                        mono: ['"JetBrains Mono"', 'monospace']
-                    }
-                }
-            }
-        }
-    </script>
+  #crono {
+    font-size:3.2rem; letter-spacing:.08em; font-variant-numeric:tabular-nums;
+    text-align:center; color:var(--fg); transition:opacity .3s;
+  }
+  #crono.pausado { opacity:.55; }
 
-    <style>
-        body {
-            background-color: #0d0d0d;
-            color: #e5e5e5;
-            font-family: 'Plus Jakarta Sans', sans-serif;
-            -webkit-font-smoothing: antialiased;
-        }
+  #etiqueta {
+    width:100%; max-width:420px; margin-top:.8rem;
+    background:transparent; border:none; outline:none; color:var(--fg);
+    font:inherit; font-size:1.1rem; text-align:center; caret-color:var(--fg);
+  }
+  #etiqueta::placeholder {
+    color:var(--muted); opacity:.45; font-style:italic;
+  }
 
-        ::-webkit-scrollbar {
-            width: 6px;
-            height: 6px;
-        }
-        ::-webkit-scrollbar-track {
-            background: #0d0d0d;
-        }
-        ::-webkit-scrollbar-thumb {
-            background: #2a2a2a;
-            border-radius: 9999px;
-        }
-        ::-webkit-scrollbar-thumb:hover {
-            background: #C8AD7F;
-        }
+  #guardar {
+    margin-top:1.8rem; background:none; border:none; color:var(--muted);
+    font:inherit; font-size:.85rem; font-style:italic; letter-spacing:.12em;
+    padding:10px 20px; cursor:pointer; opacity:0; pointer-events:none;
+    transition:opacity .3s, color .2s;
+  }
+  #guardar.visible { opacity:.65; pointer-events:auto; }
+  #guardar:active { opacity:1; color:var(--fg); }
 
-        @keyframes pulse-border {
-            0%, 100% { border-color: rgba(200, 173, 127, 0.4); box-shadow: 0 0 15px rgba(200, 173, 127, 0.05); }
-            50% { border-color: rgba(200, 173, 127, 0.9); box-shadow: 0 0 25px rgba(200, 173, 127, 0.15); }
-        }
-        .timer-active {
-            animation: pulse-border 2.5s infinite ease-in-out;
-        }
+  /* Único botón invisible arriba al centro (historial) */
+  #historial {
+    position:fixed; top:0; left:50%; transform:translateX(-50%);
+    width:44vw; height:14dvh; z-index:10; background:transparent; border:0; padding:0;
+    cursor:pointer;
+  }
 
-        input[type="date"]::-webkit-calendar-picker-indicator {
-            filter: invert(0.8) sepia(0.4) saturate(2) hue-rotate(5deg);
-            cursor: pointer;
-        }
-    </style>
+  /* Panel de historial */
+  #panel {
+    position:fixed; inset:0; background:rgba(0,0,0,.97); color:var(--fg);
+    display:none; flex-direction:column; padding:max(24px, env(safe-area-inset-top)) 7vw max(24px, env(safe-area-inset-bottom));
+    z-index:20; user-select:text;
+  }
+  #panel.abierto { display:flex; }
+  #panel-cab {
+    display:flex; justify-content:space-between; align-items:center;
+    padding-bottom:1rem; border-bottom:1px solid #1a1a1a; font-size:.85rem; color:var(--muted);
+  }
+  #panel-cab button {
+    background:none; border:none; color:var(--muted); font:inherit;
+    font-size:.85rem; letter-spacing:.08em; padding:8px 12px; cursor:pointer;
+  }
+  #panel-cab button:active { color:var(--fg); }
+  #lista {
+    flex:1; overflow-y:auto; padding:1.2rem 0; display:flex; flex-direction:column; gap:1.4rem;
+  }
+  .sesion-item {
+    border-bottom:1px solid #121212; padding-bottom:1.1rem;
+    display:flex; justify-content:space-between; align-items:baseline; gap:1rem;
+  }
+  .sesion-info { min-width:0; }
+  .sesion-fecha { font-size:.75rem; color:var(--muted); letter-spacing:.08em; margin-bottom:.35rem; }
+  .sesion-nota { font-size:1.05rem; line-height:1.5; white-space:pre-wrap; word-break:break-word; }
+  .sesion-nota.sin-nota { font-style:italic; color:var(--muted); }
+  .sesion-duracion { font-size:1.1rem; font-variant-numeric:tabular-nums; color:var(--fg); shrink:0; }
+  .vacio { text-align:center; color:var(--muted); font-style:italic; margin-top:25vh; }
+</style>
 </head>
-<body class="min-h-screen flex flex-col selection:bg-parchment selection:text-obsidian">
-
-    <!-- Notificación Toast Flotante -->
-    <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none max-w-sm"></div>
-
-    <!-- Modal de Confirmación Personalizado -->
-    <div id="confirm-modal" class="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
-        <div class="bg-charcoal border border-borderline rounded-2xl max-w-md w-full p-6 shadow-2xl transform transition-all">
-            <h3 id="confirm-title" class="font-serif text-2xl text-parchment font-bold mb-2">Confirmar acción</h3>
-            <p id="confirm-message" class="text-sm text-neutral-300 mb-6 leading-relaxed">¿Estás seguro de realizar esta acción?</p>
-            <div class="flex justify-end gap-3">
-                <button id="confirm-cancel-btn" class="px-4 py-2 rounded-xl border border-borderline text-neutral-300 hover:bg-surface text-sm font-medium transition">
-                    Cancelar
-                </button>
-                <button id="confirm-accept-btn" class="px-4 py-2 rounded-xl bg-red-900/80 hover:bg-red-800 text-red-100 border border-red-700/50 text-sm font-medium transition">
-                    Eliminar
-                </button>
-            </div>
-        </div>
-    </div>
-
-    <!-- Modal para Gestionar Categorías -->
-    <div id="categories-modal" class="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
-        <div class="bg-charcoal border border-borderline rounded-2xl max-w-md w-full p-6 shadow-2xl">
-            <div class="flex justify-between items-center mb-4">
-                <h3 class="font-serif text-2xl text-parchment font-bold">Gestionar Categorías</h3>
-                <button id="close-categories-modal" class="text-neutral-400 hover:text-parchment p-1 rounded-lg transition">
-                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
-                </button>
-            </div>
-            
-            <form id="add-category-form" class="flex gap-2 mb-5">
-                <input type="text" id="new-category-name" placeholder="Nueva categoría (ej. Filosofía)..." required maxlength="35"
-                    class="flex-1 bg-obsidian border border-borderline focus:border-parchment rounded-xl px-3.5 py-2.5 text-sm text-neutral-100 placeholder-neutral-500 outline-none transition">
-                <input type="color" id="new-category-color" value="#C8AD7F" title="Color identificador"
-                    class="w-11 h-10 bg-obsidian border border-borderline rounded-xl p-1 cursor-pointer">
-                <button type="submit" class="bg-parchment hover:bg-parchment-light text-obsidian font-semibold px-4 py-2 rounded-xl text-sm transition">
-                    Añadir
-                </button>
-            </form>
-
-            <div class="max-h-60 overflow-y-auto space-y-2 pr-1" id="categories-list-container"></div>
-        </div>
-    </div>
-
-    <!-- Header / Barra Superior -->
-    <header class="border-b border-borderline bg-charcoal/80 backdrop-blur-md sticky top-0 z-30">
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
-            <div class="flex items-center gap-3">
-                <div class="w-9 h-9 rounded-xl bg-parchment/10 border border-parchment/30 flex items-center justify-center text-parchment">
-                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"></path>
-                    </svg>
-                </div>
-                <div>
-                    <h1 class="font-serif text-2xl font-bold tracking-wide text-parchment leading-none">Cronos Estudio</h1>
-                    <p class="text-[11px] text-neutral-400 tracking-wider uppercase mt-0.5">Bitácora & Análisis Académico</p>
-                </div>
-            </div>
-
-            <!-- Controles de Notificaciones y Respaldo JSON -->
-            <div class="flex items-center gap-2">
-                <button id="enable-notifications-btn" title="Configurar avisos del navegador"
-                    class="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-obsidian hover:bg-surface border border-borderline text-xs font-medium text-neutral-300 hover:text-parchment transition">
-                    <span id="notif-status-dot" class="w-2 h-2 rounded-full bg-neutral-500"></span>
-                    <svg class="w-4 h-4 text-parchment" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"></path>
-                    </svg>
-                    <span id="notif-btn-text" class="hidden md:inline">Avisos</span>
-                </button>
-
-                <button id="export-json-btn" title="Descargar respaldo JSON"
-                    class="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-obsidian hover:bg-surface border border-borderline text-xs font-medium text-neutral-300 hover:text-parchment transition">
-                    <svg class="w-4 h-4 text-parchment" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path></svg>
-                    <span class="hidden sm:inline">Exportar</span>
-                </button>
-                <label for="import-json-input" title="Restaurar respaldo JSON"
-                    class="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-obsidian hover:bg-surface border border-borderline text-xs font-medium text-neutral-300 hover:text-parchment transition cursor-pointer">
-                    <svg class="w-4 h-4 text-parchment" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"></path></svg>
-                    <span class="hidden sm:inline">Importar</span>
-                </label>
-                <input type="file" id="import-json-input" accept=".json" class="hidden">
-            </div>
-        </div>
-    </header>
-
-    <!-- Contenido Principal -->
-    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-8">
-
-        <!-- FILA 1: Resumen Rápido de KPIs -->
-        <section aria-label="Resumen de métricas">
-            <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                <div class="bg-charcoal border border-borderline rounded-2xl p-5 flex items-center justify-between hover:border-parchment/40 transition">
-                    <div>
-                        <p class="text-xs uppercase tracking-wider text-neutral-400 font-medium">Hoy</p>
-                        <p id="stat-today-time" class="font-serif text-3xl sm:text-4xl font-bold text-parchment mt-1">0h 00m</p>
-                        <p id="stat-today-sessions" class="text-xs text-neutral-500 mt-1">0 sesiones registradas</p>
-                    </div>
-                    <div class="w-12 h-12 rounded-2xl bg-parchment/10 flex items-center justify-center text-parchment">
-                        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z"></path></svg>
-                    </div>
-                </div>
-
-                <div class="bg-charcoal border border-borderline rounded-2xl p-5 flex items-center justify-between hover:border-parchment/40 transition">
-                    <div>
-                        <p class="text-xs uppercase tracking-wider text-neutral-400 font-medium">Esta Semana (Lun - Dom)</p>
-                        <p id="stat-week-time" class="font-serif text-3xl sm:text-4xl font-bold text-parchment mt-1">0h 00m</p>
-                        <p id="stat-week-sessions" class="text-xs text-neutral-500 mt-1">0 sesiones registradas</p>
-                    </div>
-                    <div class="w-12 h-12 rounded-2xl bg-parchment/10 flex items-center justify-center text-parchment">
-                        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"></path></svg>
-                    </div>
-                </div>
-
-                <div class="bg-charcoal border border-borderline rounded-2xl p-5 flex items-center justify-between hover:border-parchment/40 transition">
-                    <div>
-                        <p class="text-xs uppercase tracking-wider text-neutral-400 font-medium" id="stat-month-label">Este Mes</p>
-                        <p id="stat-month-time" class="font-serif text-3xl sm:text-4xl font-bold text-parchment mt-1">0h 00m</p>
-                        <p id="stat-month-sessions" class="text-xs text-neutral-500 mt-1">0 sesiones registradas</p>
-                    </div>
-                    <div class="w-12 h-12 rounded-2xl bg-parchment/10 flex items-center justify-center text-parchment">
-                        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"></path></svg>
-                    </div>
-                </div>
-            </div>
-        </section>
-
-        <!-- FILA 2: Panel de Registro + Estadísticas Visuales -->
-        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
-            
-            <!-- COLUMNA IZQUIERDA (5 cols): Registro de Estudio -->
-            <section class="lg:col-span-5 bg-charcoal border border-borderline rounded-2xl p-6 flex flex-col justify-between" id="tracker-card">
-                <div>
-                    <div class="flex items-center justify-between border-b border-borderline pb-4 mb-5">
-                        <div class="flex bg-obsidian p-1 rounded-xl border border-borderline w-full">
-                            <button id="tab-timer-btn" class="flex-1 py-2 text-xs sm:text-sm font-semibold rounded-lg bg-parchment text-obsidian transition">
-                                Temporizador en Vivo
-                            </button>
-                            <button id="tab-manual-btn" class="flex-1 py-2 text-xs sm:text-sm font-semibold rounded-lg text-neutral-400 hover:text-neutral-200 transition">
-                                Registro Manual
-                            </button>
-                        </div>
-                    </div>
-
-                    <div class="space-y-4 mb-6">
-                        <div>
-                            <div class="flex justify-between items-center mb-1.5">
-                                <label for="study-category" class="text-xs font-medium text-neutral-300 uppercase tracking-wider">Categoría / Materia</label>
-                                <button type="button" id="open-categories-btn" class="text-xs text-parchment hover:text-parchment-light underline underline-offset-2 transition">
-                                    + Gestionar categorías
-                                </button>
-                            </div>
-                            <select id="study-category" class="w-full bg-obsidian border border-borderline focus:border-parchment rounded-xl px-3.5 py-2.5 text-sm text-neutral-100 outline-none transition"></select>
-                        </div>
-
-                        <div>
-                            <label for="study-description" class="block text-xs font-medium text-neutral-300 uppercase tracking-wider mb-1.5">
-                                Tarea o Tema Específico
-                            </label>
-                            <input type="text" id="study-description" placeholder="Ej. Lectura de Piaget - Cap. 2, API REST en Node..."
-                                class="w-full bg-obsidian border border-borderline focus:border-parchment rounded-xl px-3.5 py-2.5 text-sm text-neutral-100 placeholder-neutral-600 outline-none transition">
-                        </div>
-                    </div>
-
-                    <!-- VISTA A: TEMPORIZADOR EN VIVO -->
-                    <div id="view-timer" class="space-y-6">
-                        <div class="bg-obsidian border border-borderline rounded-2xl py-8 px-4 text-center relative overflow-hidden">
-                            <span id="timer-status-badge" class="inline-block px-2.5 py-0.5 rounded-full text-[10px] uppercase tracking-widest font-semibold bg-neutral-800 text-neutral-400 mb-2">
-                                En espera
-                            </span>
-                            <div id="timer-display" class="font-mono text-4xl sm:text-5xl font-semibold text-parchment tracking-wider">
-                                00:00:00
-                            </div>
-                            <!-- Indicadores sutiles de hitos (30m, 45m, 1h) -->
-                            <div class="flex items-center justify-center gap-2 mt-3" id="milestone-pills">
-                                <span data-ms="1800000" class="px-2 py-0.5 rounded text-[10px] font-mono border border-borderline text-neutral-500 transition-colors">30m</span>
-                                <span data-ms="2700000" class="px-2 py-0.5 rounded text-[10px] font-mono border border-borderline text-neutral-500 transition-colors">45m</span>
-                                <span data-ms="3600000" class="px-2 py-0.5 rounded text-[10px] font-mono border border-borderline text-neutral-500 transition-colors">1h</span>
-                            </div>
-                        </div>
-
-                        <div class="grid grid-cols-3 gap-2.5">
-                            <button id="btn-timer-start" class="col-span-1 py-3 px-3 rounded-xl bg-parchment hover:bg-parchment-light text-obsidian font-semibold text-sm flex items-center justify-center gap-1.5 transition shadow-lg shadow-parchment/10">
-                                <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM9.555 7.168A1 1 0 008 8v4a1 1 0 001.555.832l3-2a1 1 0 000-1.664l-3-2z" clip-rule="evenodd"></path></svg>
-                                <span id="btn-timer-start-text">Iniciar</span>
-                            </button>
-                            <button id="btn-timer-pause" disabled class="col-span-1 py-3 px-3 rounded-xl bg-surface border border-borderline text-neutral-300 hover:border-parchment/50 disabled:opacity-40 disabled:pointer-events-none font-medium text-sm flex items-center justify-center gap-1.5 transition">
-                                <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zM7 8a1 1 0 012 0v4a1 1 0 11-2 0V8zm5-1a1 1 0 00-1 1v4a1 1 0 102 0V8a1 1 0 00-1-1z" clip-rule="evenodd"></path></svg>
-                                Pausar
-                            </button>
-                            <button id="btn-timer-save" disabled class="col-span-1 py-3 px-3 rounded-xl bg-emerald-900/60 hover:bg-emerald-800/80 border border-emerald-700/50 text-emerald-100 disabled:opacity-40 disabled:pointer-events-none font-medium text-sm flex items-center justify-center gap-1.5 transition">
-                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg>
-                                Guardar
-                            </button>
-                        </div>
-                        <div class="text-center">
-                            <button id="btn-timer-reset" class="text-xs text-neutral-500 hover:text-red-400 transition hidden">
-                                Descartar y reiniciar reloj
-                            </button>
-                        </div>
-                    </div>
-
-                    <!-- VISTA B: REGISTRO MANUAL -->
-                    <form id="view-manual" class="space-y-4 hidden">
-                        <div class="grid grid-cols-2 gap-3">
-                            <div>
-                                <label for="manual-hours" class="block text-xs font-medium text-neutral-400 mb-1">Horas</label>
-                                <input type="number" id="manual-hours" min="0" max="23" value="1"
-                                    class="w-full bg-obsidian border border-borderline focus:border-parchment rounded-xl px-3.5 py-2.5 text-sm font-mono text-neutral-100 outline-none transition">
-                            </div>
-                            <div>
-                                <label for="manual-minutes" class="block text-xs font-medium text-neutral-400 mb-1">Minutos</label>
-                                <input type="number" id="manual-minutes" min="0" max="59" value="0"
-                                    class="w-full bg-obsidian border border-borderline focus:border-parchment rounded-xl px-3.5 py-2.5 text-sm font-mono text-neutral-100 outline-none transition">
-                            </div>
-                        </div>
-
-                        <div>
-                            <label for="manual-date" class="block text-xs font-medium text-neutral-400 mb-1">Fecha de la sesión</label>
-                            <input type="date" id="manual-date" required
-                                class="w-full bg-obsidian border border-borderline focus:border-parchment rounded-xl px-3.5 py-2.5 text-sm text-neutral-100 outline-none transition">
-                        </div>
-
-                        <button type="submit" class="w-full py-3 px-4 rounded-xl bg-parchment hover:bg-parchment-light text-obsidian font-semibold text-sm transition shadow-lg shadow-parchment/10 mt-2">
-                            Guardar Registro Manual
-                        </button>
-                    </form>
-                </div>
-
-                <div class="mt-6 pt-4 border-t border-borderline/60 flex items-center justify-between text-xs text-neutral-500">
-                    <span>Autoguardado local activo</span>
-                    <span class="font-mono text-parchment/80" id="current-clock">--:--</span>
-                </div>
-            </section>
-
-            <!-- COLUMNA DERECHA (7 cols): Panel de Estadísticas Visuales -->
-            <section class="lg:col-span-7 bg-charcoal border border-borderline rounded-2xl p-6 flex flex-col justify-between">
-                <div>
-                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-borderline pb-4 mb-5">
-                        <div>
-                            <h2 class="font-serif text-2xl font-bold text-parchment">Análisis de Dedicación</h2>
-                            <p class="text-xs text-neutral-400">Distribución diaria y desglose por materia</p>
-                        </div>
-                        
-                        <div class="flex bg-obsidian p-1 rounded-xl border border-borderline self-start sm:self-auto">
-                            <button data-period="today" class="period-filter-btn px-3 py-1.5 text-xs font-medium rounded-lg text-neutral-400 hover:text-neutral-200 transition">Hoy</button>
-                            <button data-period="week" class="period-filter-btn px-3 py-1.5 text-xs font-medium rounded-lg bg-parchment text-obsidian transition">Semana</button>
-                            <button data-period="month" class="period-filter-btn px-3 py-1.5 text-xs font-medium rounded-lg text-neutral-400 hover:text-neutral-200 transition">Mes</button>
-                            <button data-period="all" class="period-filter-btn px-3 py-1.5 text-xs font-medium rounded-lg text-neutral-400 hover:text-neutral-200 transition">Total</button>
-                        </div>
-                    </div>
-
-                    <div class="mb-6">
-                        <div class="flex justify-between items-center mb-2">
-                            <h3 class="text-xs font-semibold uppercase tracking-wider text-neutral-300">Actividad Diaria (Semana Actual)</h3>
-                            <span class="text-xs text-neutral-500" id="weekly-avg-label">Promedio: 0m / día</span>
-                        </div>
-                        <div class="bg-obsidian border border-borderline rounded-xl p-3 h-48 relative">
-                            <canvas id="weeklyChart"></canvas>
-                        </div>
-                    </div>
-
-                    <div>
-                        <div class="flex justify-between items-center mb-3">
-                            <h3 class="text-xs font-semibold uppercase tracking-wider text-neutral-300" id="breakdown-title">Desglose por Categoría (Esta Semana)</h3>
-                            <span class="text-xs font-mono text-parchment" id="breakdown-total-label">0h 00m</span>
-                        </div>
-                        <div id="category-breakdown-list" class="space-y-3 max-h-48 overflow-y-auto pr-1"></div>
-                    </div>
-                </div>
-            </section>
-        </div>
-
-        <!-- FILA 3: Historial Reciente de Sesiones -->
-        <section class="bg-charcoal border border-borderline rounded-2xl p-6">
-            <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-borderline pb-4 mb-5">
-                <div>
-                    <h2 class="font-serif text-2xl font-bold text-parchment">Bitácora de Sesiones</h2>
-                    <p class="text-xs text-neutral-400">Historial detallado de tus bloques de estudio</p>
-                </div>
-
-                <div class="flex flex-col sm:flex-row gap-2.5">
-                    <div class="relative">
-                        <input type="text" id="search-history-input" placeholder="Buscar tarea o tema..."
-                            class="w-full sm:w-60 bg-obsidian border border-borderline focus:border-parchment rounded-xl pl-9 pr-3.5 py-2 text-xs text-neutral-100 placeholder-neutral-500 outline-none transition">
-                        <svg class="w-4 h-4 text-neutral-500 absolute left-3 top-2.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path></svg>
-                    </div>
-
-                    <select id="filter-history-category" class="bg-obsidian border border-borderline focus:border-parchment rounded-xl px-3.5 py-2 text-xs text-neutral-200 outline-none transition">
-                        <option value="ALL">Todas las categorías</option>
-                    </select>
-                </div>
-            </div>
-
-            <div class="overflow-x-auto">
-                <table class="w-full text-left border-collapse">
-                    <thead>
-                        <tr class="border-b border-borderline text-[11px] uppercase tracking-wider text-neutral-400">
-                            <th class="py-3 px-4 font-semibold">Fecha</th>
-                            <th class="py-3 px-4 font-semibold">Categoría</th>
-                            <th class="py-3 px-4 font-semibold">Descripción / Tarea</th>
-                            <th class="py-3 px-4 font-semibold text-right">Duración</th>
-                            <th class="py-3 px-4 font-semibold text-center w-16">Acción</th>
-                        </tr>
-                    </thead>
-                    <tbody id="history-table-body" class="divide-y divide-borderline/60 text-sm"></tbody>
-                </table>
-            </div>
-
-            <div id="empty-history-state" class="hidden py-12 text-center">
-                <p class="font-serif text-xl text-neutral-400">No hay sesiones registradas que coincidan</p>
-                <p class="text-xs text-neutral-500 mt-1">Inicia el temporizador o añade un registro manual para comenzar tu bitácora.</p>
-            </div>
-        </section>
-
-    </main>
-
-    <footer class="border-t border-borderline py-4 text-center text-xs text-neutral-500">
-        Cronos Estudio &bull; Almacenamiento local privado en tu navegador
-    </footer>
-
-    <!-- Lógica de la Aplicación -->
-    <script>
-        /**
-         * ESTADO GLOBAL Y CONFIGURACIÓN INICIAL
-         */
-        const STORAGE_KEYS = {
-            SESSIONS: 'cronos_estudio_sessions_v1',
-            CATEGORIES: 'cronos_estudio_categories_v1',
-            TIMER_STATE: 'cronos_estudio_timer_v1'
-        };
-
-        const DEFAULT_CATEGORIES = [
-            { id: 'cat-psicologia', name: 'Psicología', color: '#C8AD7F' },
-            { id: 'cat-derecho', name: 'Derecho y Criminología', color: '#8FA893' },
-            { id: 'cat-software', name: 'Desarrollo de Software', color: '#7A9EB1' },
-            { id: 'cat-ingles', name: 'Inglés', color: '#B5838D' },
-            { id: 'cat-lectura', name: 'Lectura', color: '#D4A373' }
-        ];
-
-        // Hitos de tiempo en milisegundos (30 min, 45 min, 1 hora)
-        const TIME_MILESTONES = [
-            { ms: 30 * 60 * 1000, label: '30 minutos' },
-            { ms: 45 * 60 * 1000, label: '45 minutos' },
-            { ms: 60 * 60 * 1000, label: '1 hora' }
-        ];
-
-        let state = {
-            sessions: [],
-            categories: [],
-            currentPeriodFilter: 'week',
-            historySearch: '',
-            historyCategoryFilter: 'ALL',
-            timer: {
-                isRunning: false,
-                startTime: null,
-                accumulatedMs: 0,
-                notifiedMilestones: [] // Guarda los ms de los hitos ya notificados en la sesión actual
-            }
-        };
-
-        let timerInterval = null;
-        let weeklyChartInstance = null;
-
-        /**
-         * SISTEMA DE NOTIFICACIONES SUTILES (NATIVAS + AUDIO SUAVE + TOAST)
-         */
-        function playSubtleChime(type = 'milestone') {
-            try {
-                const AudioCtx = window.AudioContext || window.webkitAudioContext;
-                if (!AudioCtx) return;
-                const ctx = new AudioCtx();
-                const osc = ctx.createOscillator();
-                const gain = ctx.createGain();
-
-                osc.type = 'sine';
-                // Frecuencia cálida y discreta (528 Hz para hitos, 440 Hz al iniciar)
-                osc.frequency.setValueAtTime(type === 'start' ? 440 : 528, ctx.currentTime);
-                if (type === 'milestone') {
-                    osc.frequency.exponentialRampToValueAtTime(660, ctx.currentTime + 0.18);
-                }
-
-                // Volumen muy sutil (0.04) con desvanecimiento suave
-                gain.gain.setValueAtTime(0.001, ctx.currentTime);
-                gain.gain.exponentialRampToValueAtTime(0.04, ctx.currentTime + 0.04);
-                gain.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + 0.45);
-
-                osc.connect(gain);
-                gain.connect(ctx.destination);
-
-                osc.start();
-                osc.stop(ctx.currentTime + 0.46);
-            } catch (e) {
-                // Ignorar si el navegador bloquea el contexto de audio antes de interacción
-            }
-        }
-
-        function updateNotificationStatusUI() {
-            const dot = document.getElementById('notif-status-dot');
-            const text = document.getElementById('notif-btn-text');
-            if (!('Notification' in window)) {
-                dot.className = 'w-2 h-2 rounded-full bg-neutral-600';
-                text.textContent = 'Sin soporte';
-                return;
-            }
-
-            if (Notification.permission === 'granted') {
-                dot.className = 'w-2 h-2 rounded-full bg-emerald-400';
-                text.textContent = 'Avisos activos';
-            } else if (Notification.permission === 'denied') {
-                dot.className = 'w-2 h-2 rounded-full bg-red-400';
-                text.textContent = 'Avisos bloqueados';
-            } else {
-                dot.className = 'w-2 h-2 rounded-full bg-amber-400 animate-pulse';
-                text.textContent = 'Activar avisos';
-            }
-        }
-
-        async function requestNotificationPermission(silent = false) {
-            if (!('Notification' in window)) return;
-            if (Notification.permission === 'default') {
-                const permission = await Notification.requestPermission();
-                updateNotificationStatusUI();
-                if (permission === 'granted' && !silent) {
-                    showToast('Notificaciones del sistema activadas.');
-                }
-            } else if (Notification.permission === 'denied' && !silent) {
-                showToast('Permiso bloqueado en tu navegador. Actívalo desde el ícono del candado en la barra de direcciones.', 'error');
-            } else if (Notification.permission === 'granted' && !silent) {
-                showToast('Los avisos del sistema ya están activos.');
-            }
-        }
-
-        function sendSubtleNotification(title, body, soundType = 'milestone') {
-            // 1. Aviso visual flotante dentro de la app
-            showToast(`${title}: ${body}`, 'info', 4800);
-
-            // 2. Tono acústico sutil
-            playSubtleChime(soundType);
-
-            // 3. Notificación nativa del navegador (visible aunque cambies de pestaña)
-            if ('Notification' in window && Notification.permission === 'granted') {
-                try {
-                    const notif = new Notification(title, {
-                        body: body,
-                        silent: true, // Evita el sonido estridente por defecto del sistema operativo
-                        tag: 'cronos-estudio-alert'
-                    });
-                    setTimeout(() => notif.close(), 6000);
-                } catch (err) {
-                    console.warn('No se pudo mostrar notificación nativa:', err);
-                }
-            }
-        }
-
-        function checkTimerMilestones(elapsedMs) {
-            if (!state.timer.notifiedMilestones) {
-                state.timer.notifiedMilestones = [];
-            }
-
-            let stateChanged = false;
-
-            TIME_MILESTONES.forEach(m => {
-                if (elapsedMs >= m.ms && !state.timer.notifiedMilestones.includes(m.ms)) {
-                    state.timer.notifiedMilestones.push(m.ms);
-                    stateChanged = true;
-
-                    const catName = getCategoryById(document.getElementById('study-category').value).name;
-                    sendSubtleNotification(
-                        `Tiempo activo: ${m.label}`,
-                        `Has completado ${m.label} en ${catName}.`,
-                        'milestone'
-                    );
-                }
-            });
-
-            if (stateChanged) {
-                saveTimerState();
-                updateMilestonePillsUI(elapsedMs);
-            }
-        }
-
-        function updateMilestonePillsUI(elapsedMs) {
-            const notified = state.timer.notifiedMilestones || [];
-            document.querySelectorAll('#milestone-pills span').forEach(pill => {
-                const ms = Number(pill.getAttribute('data-ms'));
-                if (notified.includes(ms) || elapsedMs >= ms) {
-                    pill.className = 'px-2 py-0.5 rounded text-[10px] font-mono border border-parchment/60 bg-parchment/15 text-parchment transition-colors';
-                } else {
-                    pill.className = 'px-2 py-0.5 rounded text-[10px] font-mono border border-borderline text-neutral-500 transition-colors';
-                }
-            });
-        }
-
-        /**
-         * UTILIDADES DE FECHA Y TIEMPO
-         */
-        function getLocalDateString(dateObj = new Date()) {
-            const year = dateObj.getFullYear();
-            const month = String(dateObj.getMonth() + 1).padStart(2, '0');
-            const day = String(dateObj.getDate()).padStart(2, '0');
-            return `${year}-${month}-${day}`;
-        }
-
-        function formatClock(totalSeconds) {
-            const hrs = Math.floor(totalSeconds / 3600);
-            const mins = Math.floor((totalSeconds % 3600) / 60);
-            const secs = Math.floor(totalSeconds % 60);
-            return [hrs, mins, secs].map(v => String(v).padStart(2, '0')).join(':');
-        }
-
-        function formatDurationHuman(totalMinutes) {
-            const minsRounded = Math.round(totalMinutes);
-            const hrs = Math.floor(minsRounded / 60);
-            const mins = minsRounded % 60;
-            if (hrs === 0) return `${mins}m`;
-            return `${hrs}h ${String(mins).padStart(2, '0')}m`;
-        }
-
-        function getCurrentWeekBounds() {
-            const now = new Date();
-            const dayOfWeek = now.getDay();
-            const diffToMonday = dayOfWeek === 0 ? -6 : 1 - dayOfWeek;
-            
-            const monday = new Date(now);
-            monday.setDate(now.getDate() + diffToMonday);
-            monday.setHours(0, 0, 0, 0);
-
-            const sunday = new Date(monday);
-            sunday.setDate(monday.getDate() + 6);
-            sunday.setHours(23, 59, 59, 999);
-
-            return { monday, sunday };
-        }
-
-        function formatReadableDate(dateStr) {
-            const [y, m, d] = dateStr.split('-').map(Number);
-            const date = new Date(y, m - 1, d);
-            const todayStr = getLocalDateString();
-            
-            const yesterday = new Date();
-            yesterday.setDate(yesterday.getDate() - 1);
-            const yesterdayStr = getLocalDateString(yesterday);
-
-            if (dateStr === todayStr) return 'Hoy';
-            if (dateStr === yesterdayStr) return 'Ayer';
-
-            return date.toLocaleDateString('es-ES', { day: '2-digit', month: 'short', year: 'numeric' });
-        }
-
-        /**
-         * PERSISTENCIA EN LOCALSTORAGE
-         */
-        function loadFromStorage() {
-            try {
-                const savedCats = localStorage.getItem(STORAGE_KEYS.CATEGORIES);
-                state.categories = savedCats ? JSON.parse(savedCats) : [...DEFAULT_CATEGORIES];
-                if (state.categories.length === 0) state.categories = [...DEFAULT_CATEGORIES];
-
-                const savedSessions = localStorage.getItem(STORAGE_KEYS.SESSIONS);
-                state.sessions = savedSessions ? JSON.parse(savedSessions) : [];
-
-                const savedTimer = localStorage.getItem(STORAGE_KEYS.TIMER_STATE);
-                if (savedTimer) {
-                    const parsed = JSON.parse(savedTimer);
-                    state.timer = {
-                        isRunning: Boolean(parsed.isRunning),
-                        startTime: parsed.startTime || null,
-                        accumulatedMs: parsed.accumulatedMs || 0,
-                        notifiedMilestones: Array.isArray(parsed.notifiedMilestones) ? parsed.notifiedMilestones : []
-                    };
-                }
-            } catch (error) {
-                console.error('Error cargando datos locales:', error);
-                showToast('Error al leer datos locales. Se iniciará con valores predeterminados.', 'error');
-                state.categories = [...DEFAULT_CATEGORIES];
-                state.sessions = [];
-            }
-        }
-
-        function saveSessions() {
-            localStorage.setItem(STORAGE_KEYS.SESSIONS, JSON.stringify(state.sessions));
-        }
-
-        function saveCategories() {
-            localStorage.setItem(STORAGE_KEYS.CATEGORIES, JSON.stringify(state.categories));
-        }
-
-        function saveTimerState() {
-            localStorage.setItem(STORAGE_KEYS.TIMER_STATE, JSON.stringify(state.timer));
-        }
-
-        /**
-         * TOAST FLOTANTE Y MODAL DE CONFIRMACIÓN
-         */
-        function showToast(message, type = 'success', duration = 3400) {
-            const container = document.getElementById('toast-container');
-            const toast = document.createElement('div');
-            
-            const borderClass = type === 'error'
-                ? 'border-red-500/50 text-red-200'
-                : 'border-parchment/60 text-neutral-100';
-            toast.className = `bg-charcoal/95 backdrop-blur-md border ${borderClass} px-4 py-3 rounded-xl shadow-2xl text-xs font-medium flex items-center gap-2.5 pointer-events-auto transform transition-all duration-300 translate-y-2 opacity-0`;
-            
-            toast.innerHTML = `
-                <span class="w-2 h-2 rounded-full flex-shrink-0 ${type === 'error' ? 'bg-red-500' : 'bg-parchment'}"></span>
-                <span class="leading-relaxed">${escapeHTML(message)}</span>
-            `;
-            
-            container.appendChild(toast);
-            requestAnimationFrame(() => {
-                toast.classList.remove('translate-y-2', 'opacity-0');
-            });
-
-            setTimeout(() => {
-                toast.classList.add('opacity-0', 'translate-y-2');
-                setTimeout(() => toast.remove(), 300);
-            }, duration);
-        }
-
-        function openConfirmModal(title, message, onConfirm) {
-            const modal = document.getElementById('confirm-modal');
-            document.getElementById('confirm-title').textContent = title;
-            document.getElementById('confirm-message').textContent = message;
-            
-            modal.classList.remove('hidden');
-            modal.classList.add('flex');
-
-            const acceptBtn = document.getElementById('confirm-accept-btn');
-            const cancelBtn = document.getElementById('confirm-cancel-btn');
-
-            const cleanup = () => {
-                modal.classList.add('hidden');
-                modal.classList.remove('flex');
-                acceptBtn.onclick = null;
-                cancelBtn.onclick = null;
-            };
-
-            cancelBtn.onclick = cleanup;
-            acceptBtn.onclick = () => {
-                onConfirm();
-                cleanup();
-            };
-        }
-
-        /**
-         * GESTIÓN DE CATEGORÍAS
-         */
-        function renderCategorySelects() {
-            const trackerSelect = document.getElementById('study-category');
-            const filterSelect = document.getElementById('filter-history-category');
-            
-            const currentTrackerVal = trackerSelect.value;
-            const currentFilterVal = filterSelect.value;
-
-            trackerSelect.innerHTML = '';
-            filterSelect.innerHTML = '<option value="ALL">Todas las categorías</option>';
-
-            state.categories.forEach(cat => {
-                const opt1 = document.createElement('option');
-                opt1.value = cat.id;
-                opt1.textContent = cat.name;
-                trackerSelect.appendChild(opt1);
-
-                const opt2 = document.createElement('option');
-                opt2.value = cat.id;
-                opt2.textContent = cat.name;
-                filterSelect.appendChild(opt2);
-            });
-
-            if (state.categories.some(c => c.id === currentTrackerVal)) {
-                trackerSelect.value = currentTrackerVal;
-            }
-            if (currentFilterVal === 'ALL' || state.categories.some(c => c.id === currentFilterVal)) {
-                filterSelect.value = currentFilterVal;
-            }
-        }
-
-        function renderCategoriesModalList() {
-            const container = document.getElementById('categories-list-container');
-            container.innerHTML = '';
-
-            state.categories.forEach(cat => {
-                const item = document.createElement('div');
-                item.className = 'flex items-center justify-between bg-obsidian border border-borderline px-3.5 py-2.5 rounded-xl';
-                item.innerHTML = `
-                    <div class="flex items-center gap-2.5">
-                        <span class="w-3.5 h-3.5 rounded-full flex-shrink-0" style="background-color: ${cat.color}"></span>
-                        <span class="text-sm text-neutral-200 font-medium">${escapeHTML(cat.name)}</span>
-                    </div>
-                    <button type="button" data-cat-id="${cat.id}" class="delete-cat-btn text-neutral-500 hover:text-red-400 p-1 transition" title="Eliminar categoría">
-                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path></svg>
-                    </button>
-                `;
-                container.appendChild(item);
-            });
-
-            document.querySelectorAll('.delete-cat-btn').forEach(btn => {
-                btn.addEventListener('click', () => {
-                    if (state.categories.length <= 1) {
-                        showToast('Debes mantener al menos una categoría.', 'error');
-                        return;
-                    }
-                    const catId = btn.getAttribute('data-cat-id');
-                    state.categories = state.categories.filter(c => c.id !== catId);
-                    saveCategories();
-                    renderCategorySelects();
-                    renderCategoriesModalList();
-                    updateAllUI();
-                    showToast('Categoría eliminada.');
-                });
-            });
-        }
-
-        function getCategoryById(id) {
-            return state.categories.find(c => c.id === id) || { name: 'General', color: '#C8AD7F' };
-        }
-
-        /**
-         * LÓGICA DEL TEMPORIZADOR EN VIVO
-         */
-        function getElapsedMs() {
-            if (!state.timer.isRunning) {
-                return state.timer.accumulatedMs;
-            }
-            return state.timer.accumulatedMs + (Date.now() - state.timer.startTime);
-        }
-
-        function updateTimerDisplay() {
-            const elapsedMs = getElapsedMs();
-            const totalSeconds = Math.floor(elapsedMs / 1000);
-            document.getElementById('timer-display').textContent = formatClock(totalSeconds);
-            
-            if (state.timer.isRunning) {
-                checkTimerMilestones(elapsedMs);
-            }
-        }
-
-        function syncTimerControlsUI() {
-            const startBtn = document.getElementById('btn-timer-start');
-            const startText = document.getElementById('btn-timer-start-text');
-            const pauseBtn = document.getElementById('btn-timer-pause');
-            const saveBtn = document.getElementById('btn-timer-save');
-            const resetBtn = document.getElementById('btn-timer-reset');
-            const badge = document.getElementById('timer-status-badge');
-            const card = document.getElementById('tracker-card');
-
-            const elapsedMs = getElapsedMs();
-            const hasTime = elapsedMs > 0;
-
-            if (state.timer.isRunning) {
-                startBtn.disabled = true;
-                startBtn.classList.add('opacity-40', 'pointer-events-none');
-                pauseBtn.disabled = false;
-                saveBtn.disabled = false;
-                resetBtn.classList.remove('hidden');
-
-                badge.textContent = 'En curso';
-                badge.className = 'inline-block px-2.5 py-0.5 rounded-full text-[10px] uppercase tracking-widest font-semibold bg-parchment/20 text-parchment mb-2';
-                card.classList.add('timer-active');
-            } else {
-                startBtn.disabled = false;
-                startBtn.classList.remove('opacity-40', 'pointer-events-none');
-                startText.textContent = hasTime ? 'Reanudar' : 'Iniciar';
-                pauseBtn.disabled = true;
-                saveBtn.disabled = !hasTime;
-                
-                if (hasTime) {
-                    resetBtn.classList.remove('hidden');
-                    badge.textContent = 'En pausa';
-                    badge.className = 'inline-block px-2.5 py-0.5 rounded-full text-[10px] uppercase tracking-widest font-semibold bg-amber-900/40 text-amber-300 mb-2';
-                } else {
-                    resetBtn.classList.add('hidden');
-                    badge.textContent = 'En espera';
-                    badge.className = 'inline-block px-2.5 py-0.5 rounded-full text-[10px] uppercase tracking-widest font-semibold bg-neutral-800 text-neutral-400 mb-2';
-                }
-                card.classList.remove('timer-active');
-            }
-            updateMilestonePillsUI(elapsedMs);
-            updateTimerDisplay();
-        }
-
-        async function startTimer() {
-            if (state.timer.isRunning) return;
-
-            // Solicitar permiso de notificación la primera vez que se inicia el reloj
-            if ('Notification' in window && Notification.permission === 'default') {
-                await requestNotificationPermission(true);
-            }
-
-            state.timer.isRunning = true;
-            state.timer.startTime = Date.now();
-            saveTimerState();
-            syncTimerControlsUI();
-
-            // Notificación sutil al poner en marcha
-            sendSubtleNotification(
-                'Poner en marcha',
-                'No olvides detener el tiempo al finalizar tu sesión.',
-                'start'
-            );
-
-            clearInterval(timerInterval);
-            timerInterval = setInterval(updateTimerDisplay, 250);
-        }
-
-        function pauseTimer() {
-            if (!state.timer.isRunning) return;
-            state.timer.accumulatedMs += (Date.now() - state.timer.startTime);
-            state.timer.isRunning = false;
-            state.timer.startTime = null;
-            saveTimerState();
-            clearInterval(timerInterval);
-            syncTimerControlsUI();
-        }
-
-        function resetTimer() {
-            state.timer.isRunning = false;
-            state.timer.startTime = null;
-            state.timer.accumulatedMs = 0;
-            state.timer.notifiedMilestones = [];
-            saveTimerState();
-            clearInterval(timerInterval);
-            syncTimerControlsUI();
-        }
-
-        function stopAndSaveTimer() {
-            const elapsedMs = getElapsedMs();
-            const minutes = Math.max(1, Math.round(elapsedMs / 60000));
-            
-            const categoryId = document.getElementById('study-category').value;
-            const descriptionInput = document.getElementById('study-description');
-            const description = descriptionInput.value.trim() || 'Sesión de estudio enfocada';
-
-            addSession({
-                categoryId,
-                description,
-                minutes,
-                date: getLocalDateString()
-            });
-
-            descriptionInput.value = '';
-            resetTimer();
-            showToast(`Sesión guardada (${formatDurationHuman(minutes)})`);
-        }
-
-        /**
-         * GESTIÓN DE REGISTROS (CRUD)
-         */
-        function addSession({ categoryId, description, minutes, date }) {
-            const newSession = {
-                id: 'sess-' + Date.now() + '-' + Math.random().toString(36).substr(2, 5),
-                categoryId,
-                description,
-                minutes: Number(minutes),
-                date,
-                createdAt: Date.now()
-            };
-
-            state.sessions.unshift(newSession);
-            state.sessions.sort((a, b) => b.date.localeCompare(a.date) || b.createdAt - a.createdAt);
-            saveSessions();
-            updateAllUI();
-        }
-
-        function deleteSession(id) {
-            openConfirmModal(
-                'Eliminar registro',
-                '¿Deseas eliminar esta sesión de estudio de tu historial? Las estadísticas se recalcularán automáticamente.',
-                () => {
-                    state.sessions = state.sessions.filter(s => s.id !== id);
-                    saveSessions();
-                    updateAllUI();
-                    showToast('Registro eliminado.');
-                }
-            );
-        }
-
-        /**
-         * CÁLCULO DE ESTADÍSTICAS Y GRÁFICOS
-         */
-        function calculateMetrics() {
-            const todayStr = getLocalDateString();
-            const currentMonthPrefix = todayStr.slice(0, 7);
-            const { monday, sunday } = getCurrentWeekBounds();
-            const mondayStr = getLocalDateString(monday);
-            const sundayStr = getLocalDateString(sunday);
-
-            let todayMins = 0, todayCount = 0;
-            let weekMins = 0, weekCount = 0;
-            let monthMins = 0, monthCount = 0;
-
-            const dailyWeekMinutes = [0, 0, 0, 0, 0, 0, 0];
-
-            state.sessions.forEach(s => {
-                if (s.date === todayStr) {
-                    todayMins += s.minutes;
-                    todayCount++;
-                }
-                if (s.date >= mondayStr && s.date <= sundayStr) {
-                    weekMins += s.minutes;
-                    weekCount++;
-
-                    const [y, m, d] = s.date.split('-').map(Number);
-                    const dateObj = new Date(y, m - 1, d);
-                    const dayIdx = dateObj.getDay() === 0 ? 6 : dateObj.getDay() - 1;
-                    dailyWeekMinutes[dayIdx] += s.minutes;
-                }
-                if (s.date.startsWith(currentMonthPrefix)) {
-                    monthMins += s.minutes;
-                    monthCount++;
-                }
-            });
-
-            document.getElementById('stat-today-time').textContent = formatDurationHuman(todayMins);
-            document.getElementById('stat-today-sessions').textContent = `${todayCount} ${todayCount === 1 ? 'sesión registrada' : 'sesiones registradas'}`;
-
-            document.getElementById('stat-week-time').textContent = formatDurationHuman(weekMins);
-            document.getElementById('stat-week-sessions').textContent = `${weekCount} ${weekCount === 1 ? 'sesión registrada' : 'sesiones registradas'}`;
-
-            const monthName = new Date().toLocaleDateString('es-ES', { month: 'long' });
-            document.getElementById('stat-month-label').textContent = `Este Mes (${monthName})`;
-            document.getElementById('stat-month-time').textContent = formatDurationHuman(monthMins);
-            document.getElementById('stat-month-sessions').textContent = `${monthCount} ${monthCount === 1 ? 'sesión registrada' : 'sesiones registradas'}`;
-
-            const avgDaily = Math.round(weekMins / 7);
-            document.getElementById('weekly-avg-label').textContent = `Promedio: ${formatDurationHuman(avgDaily)} / día`;
-
-            renderWeeklyChart(dailyWeekMinutes);
-            renderCategoryBreakdown();
-        }
-
-        function renderWeeklyChart(dailyMinutesArray) {
-            const ctx = document.getElementById('weeklyChart').getContext('2d');
-            const hoursData = dailyMinutesArray.map(m => Number((m / 60).toFixed(2)));
-
-            if (weeklyChartInstance) {
-                weeklyChartInstance.data.datasets[0].data = hoursData;
-                weeklyChartInstance.update();
-                return;
-            }
-
-            weeklyChartInstance = new Chart(ctx, {
-                type: 'bar',
-                data: {
-                    labels: ['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom'],
-                    datasets: [{
-                        label: 'Horas estudiadas',
-                        data: hoursData,
-                        backgroundColor: 'rgba(200, 173, 127, 0.75)',
-                        hoverBackgroundColor: '#C8AD7F',
-                        borderRadius: 6,
-                        borderSkipped: false,
-                        barPercentage: 0.55
-                    }]
-                },
-                options: {
-                    responsive: true,
-                    maintainAspectRatio: false,
-                    plugins: {
-                        legend: { display: false },
-                        tooltip: {
-                            backgroundColor: '#1c1c1c',
-                            titleColor: '#C8AD7F',
-                            bodyColor: '#e5e5e5',
-                            borderColor: '#2a2a2a',
-                            borderWidth: 1,
-                            padding: 10,
-                            callbacks: {
-                                label: function(context) {
-                                    const mins = Math.round(context.raw * 60);
-                                    return ` Tiempo: ${formatDurationHuman(mins)}`;
-                                }
-                            }
-                        }
-                    },
-                    scales: {
-                        x: {
-                            grid: { display: false },
-                            ticks: { color: '#a3a3a3', font: { family: 'Plus Jakarta Sans', size: 11 } }
-                        },
-                        y: {
-                            beginAtZero: true,
-                            grid: { color: 'rgba(255, 255, 255, 0.05)' },
-                            ticks: {
-                                color: '#737373',
-                                font: { family: 'JetBrains Mono', size: 10 },
-                                callback: value => value + 'h'
-                            }
-                        }
-                    }
-                }
-            });
-        }
-
-        function renderCategoryBreakdown() {
-            const period = state.currentPeriodFilter;
-            const todayStr = getLocalDateString();
-            const currentMonthPrefix = todayStr.slice(0, 7);
-            const { monday, sunday } = getCurrentWeekBounds();
-            const mondayStr = getLocalDateString(monday);
-            const sundayStr = getLocalDateString(sunday);
-
-            const periodLabels = {
-                today: 'Hoy',
-                week: 'Esta Semana',
-                month: 'Este Mes',
-                all: 'Histórico Total'
-            };
-            document.getElementById('breakdown-title').textContent = `Desglose por Categoría (${periodLabels[period]})`;
-
-            const filtered = state.sessions.filter(s => {
-                if (period === 'today') return s.date === todayStr;
-                if (period === 'week') return s.date >= mondayStr && s.date <= sundayStr;
-                if (period === 'month') return s.date.startsWith(currentMonthPrefix);
-                return true;
-            });
-
-            const totalsByCat = {};
-            let grandTotalMins = 0;
-
-            filtered.forEach(s => {
-                totalsByCat[s.categoryId] = (totalsByCat[s.categoryId] || 0) + s.minutes;
-                grandTotalMins += s.minutes;
-            });
-
-            document.getElementById('breakdown-total-label').textContent = formatDurationHuman(grandTotalMins);
-
-            const container = document.getElementById('category-breakdown-list');
-            container.innerHTML = '';
-
-            if (grandTotalMins === 0) {
-                container.innerHTML = `<p class="text-xs text-neutral-500 py-4 text-center">Sin tiempo registrado en este periodo.</p>`;
-                return;
-            }
-
-            const sortedEntries = Object.entries(totalsByCat).sort((a, b) => b[1] - a[1]);
-
-            sortedEntries.forEach(([catId, mins]) => {
-                const cat = getCategoryById(catId);
-                const pct = Math.round((mins / grandTotalMins) * 100);
-
-                const row = document.createElement('div');
-                row.className = 'space-y-1';
-                row.innerHTML = `
-                    <div class="flex justify-between items-center text-xs">
-                        <div class="flex items-center gap-2">
-                            <span class="w-2.5 h-2.5 rounded-full" style="background-color: ${cat.color}"></span>
-                            <span class="text-neutral-200 font-medium">${escapeHTML(cat.name)}</span>
-                        </div>
-                        <div class="font-mono text-neutral-400">
-                            <span class="text-neutral-200">${formatDurationHuman(mins)}</span>
-                            <span class="text-[11px] ml-1">(${pct}%)</span>
-                        </div>
-                    </div>
-                    <div class="w-full h-2 bg-obsidian rounded-full overflow-hidden border border-borderline/60">
-                        <div class="h-full rounded-full transition-all duration-500" style="width: ${pct}%; background-color: ${cat.color}"></div>
-                    </div>
-                `;
-                container.appendChild(row);
-            });
-        }
-
-        /**
-         * RENDERIZADO DEL HISTORIAL DE SESIONES
-         */
-        function renderHistoryTable() {
-            const tbody = document.getElementById('history-table-body');
-            const emptyState = document.getElementById('empty-history-state');
-            tbody.innerHTML = '';
-
-            const searchTerm = state.historySearch.toLowerCase();
-            const catFilter = state.historyCategoryFilter;
-
-            const filtered = state.sessions.filter(s => {
-                const matchesCat = catFilter === 'ALL' || s.categoryId === catFilter;
-                const catName = getCategoryById(s.categoryId).name.toLowerCase();
-                const matchesSearch = !searchTerm || 
-                    s.description.toLowerCase().includes(searchTerm) || 
-                    catName.includes(searchTerm);
-                return matchesCat && matchesSearch;
-            });
-
-            if (filtered.length === 0) {
-                emptyState.classList.remove('hidden');
-                return;
-            }
-            emptyState.classList.add('hidden');
-
-            filtered.forEach(s => {
-                const cat = getCategoryById(s.categoryId);
-                const tr = document.createElement('tr');
-                tr.className = 'hover:bg-surface/50 transition group';
-                tr.innerHTML = `
-                    <td class="py-3.5 px-4 whitespace-nowrap text-xs text-neutral-400 font-mono">
-                        ${formatReadableDate(s.date)}
-                    </td>
-                    <td class="py-3.5 px-4 whitespace-nowrap">
-                        <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-medium bg-obsidian border border-borderline text-neutral-200">
-                            <span class="w-2 h-2 rounded-full" style="background-color: ${cat.color}"></span>
-                            ${escapeHTML(cat.name)}
-                        </span>
-                    </td>
-                    <td class="py-3.5 px-4 text-neutral-200 text-xs sm:text-sm max-w-md">
-                        ${escapeHTML(s.description)}
-                    </td>
-                    <td class="py-3.5 px-4 whitespace-nowrap text-right font-mono text-xs sm:text-sm font-semibold text-parchment">
-                        ${formatDurationHuman(s.minutes)}
-                    </td>
-                    <td class="py-3.5 px-4 whitespace-nowrap text-center">
-                        <button type="button" data-id="${s.id}" class="delete-session-btn text-neutral-500 hover:text-red-400 p-1.5 rounded-lg hover:bg-obsidian transition" title="Eliminar registro">
-                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path></svg>
-                        </button>
-                    </td>
-                `;
-                tbody.appendChild(tr);
-            });
-
-            document.querySelectorAll('.delete-session-btn').forEach(btn => {
-                btn.addEventListener('click', () => deleteSession(btn.getAttribute('data-id')));
-            });
-        }
-
-        function escapeHTML(str) {
-            const div = document.createElement('div');
-            div.textContent = str;
-            return div.innerHTML;
-        }
-
-        /**
-         * EXPORTAR E IMPORTAR RESPALDO JSON
-         */
-        function exportBackupJSON() {
-            const payload = {
-                app: 'Cronos Estudio',
-                exportedAt: new Date().toISOString(),
-                categories: state.categories,
-                sessions: state.sessions
-            };
-            const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
-            const url = URL.createObjectURL(blob);
-            
-            const a = document.createElement('a');
-            a.href = url;
-            a.download = `cronos-estudio-respaldo-${getLocalDateString()}.json`;
-            document.body.appendChild(a);
-            a.click();
-            document.body.removeChild(a);
-            URL.revokeObjectURL(url);
-            
-            showToast('Respaldo JSON descargado.');
-        }
-
-        function importBackupJSON(file) {
-            const reader = new FileReader();
-            reader.onload = function(e) {
-                try {
-                    const data = JSON.parse(e.target.result);
-                    if (!Array.isArray(data.sessions) || !Array.isArray(data.categories)) {
-                        throw new Error('Formato inválido');
-                    }
-                    state.categories = data.categories;
-                    state.sessions = data.sessions;
-                    saveCategories();
-                    saveSessions();
-                    renderCategorySelects();
-                    updateAllUI();
-                    showToast(`Respaldo restaurado (${state.sessions.length} sesiones).`);
-                } catch (err) {
-                    showToast('El archivo JSON no tiene un formato válido.', 'error');
-                }
-            };
-            reader.readAsText(file);
-        }
-
-        /**
-         * ACTUALIZACIÓN GLOBAL DE LA INTERFAZ
-         */
-        function updateAllUI() {
-            calculateMetrics();
-            renderHistoryTable();
-        }
-
-        function updateLiveClock() {
-            const now = new Date();
-            document.getElementById('current-clock').textContent = now.toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' });
-        }
-
-        /**
-         * INICIALIZACIÓN Y EVENT LISTENERS
-         */
-        document.addEventListener('DOMContentLoaded', () => {
-            loadFromStorage();
-            renderCategorySelects();
-            updateAllUI();
-            updateNotificationStatusUI();
-
-            document.getElementById('manual-date').value = getLocalDateString();
-
-            updateLiveClock();
-            setInterval(updateLiveClock, 15000);
-
-            if (state.timer.isRunning) {
-                timerInterval = setInterval(updateTimerDisplay, 250);
-            }
-            syncTimerControlsUI();
-
-            // Botón de permisos de notificación
-            document.getElementById('enable-notifications-btn').addEventListener('click', () => {
-                requestNotificationPermission(false);
-            });
-
-            // Pestañas Temporizador / Manual
-            const tabTimerBtn = document.getElementById('tab-timer-btn');
-            const tabManualBtn = document.getElementById('tab-manual-btn');
-            const viewTimer = document.getElementById('view-timer');
-            const viewManual = document.getElementById('view-manual');
-
-            tabTimerBtn.addEventListener('click', () => {
-                tabTimerBtn.className = 'flex-1 py-2 text-xs sm:text-sm font-semibold rounded-lg bg-parchment text-obsidian transition';
-                tabManualBtn.className = 'flex-1 py-2 text-xs sm:text-sm font-semibold rounded-lg text-neutral-400 hover:text-neutral-200 transition';
-                viewTimer.classList.remove('hidden');
-                viewManual.classList.add('hidden');
-            });
-
-            tabManualBtn.addEventListener('click', () => {
-                tabManualBtn.className = 'flex-1 py-2 text-xs sm:text-sm font-semibold rounded-lg bg-parchment text-obsidian transition';
-                tabTimerBtn.className = 'flex-1 py-2 text-xs sm:text-sm font-semibold rounded-lg text-neutral-400 hover:text-neutral-200 transition';
-                viewManual.classList.remove('hidden');
-                viewTimer.classList.add('hidden');
-            });
-
-            // Controles Temporizador
-            document.getElementById('btn-timer-start').addEventListener('click', startTimer);
-            document.getElementById('btn-timer-pause').addEventListener('click', pauseTimer);
-            document.getElementById('btn-timer-save').addEventListener('click', stopAndSaveTimer);
-            document.getElementById('btn-timer-reset').addEventListener('click', () => {
-                openConfirmModal('Reiniciar temporizador', '¿Descartar el tiempo acumulado actual sin guardar?', () => {
-                    resetTimer();
-                    showToast('Temporizador reiniciado.');
-                });
-            });
-
-            // Formulario Registro Manual
-            viewManual.addEventListener('submit', (e) => {
-                e.preventDefault();
-                const hours = parseInt(document.getElementById('manual-hours').value, 10) || 0;
-                const mins = parseInt(document.getElementById('manual-minutes').value, 10) || 0;
-                const totalMinutes = (hours * 60) + mins;
-
-                if (totalMinutes <= 0) {
-                    showToast('Ingresa una duración mayor a 0 minutos.', 'error');
-                    return;
-                }
-
-                const categoryId = document.getElementById('study-category').value;
-                const descriptionInput = document.getElementById('study-description');
-                const description = descriptionInput.value.trim() || 'Sesión registrada manualmente';
-                const date = document.getElementById('manual-date').value || getLocalDateString();
-
-                addSession({ categoryId, description, minutes: totalMinutes, date });
-                
-                descriptionInput.value = '';
-                document.getElementById('manual-hours').value = 1;
-                document.getElementById('manual-minutes').value = 0;
-                showToast(`Registro añadido (${formatDurationHuman(totalMinutes)})`);
-            });
-
-            // Modal Categorías
-            const catModal = document.getElementById('categories-modal');
-            document.getElementById('open-categories-btn').addEventListener('click', () => {
-                renderCategoriesModalList();
-                catModal.classList.remove('hidden');
-                catModal.classList.add('flex');
-            });
-            document.getElementById('close-categories-modal').addEventListener('click', () => {
-                catModal.classList.add('hidden');
-                catModal.classList.remove('flex');
-            });
-
-            document.getElementById('add-category-form').addEventListener('submit', (e) => {
-                e.preventDefault();
-                const nameInput = document.getElementById('new-category-name');
-                const colorInput = document.getElementById('new-category-color');
-                const name = nameInput.value.trim();
-                
-                if (!name) return;
-
-                const newCat = {
-                    id: 'cat-' + Date.now(),
-                    name,
-                    color: colorInput.value
-                };
-                state.categories.push(newCat);
-                saveCategories();
-                renderCategorySelects();
-                renderCategoriesModalList();
-                
-                document.getElementById('study-category').value = newCat.id;
-                nameInput.value = '';
-                showToast(`Categoría "${name}" añadida.`);
-            });
-
-            // Filtros de Periodo
-            document.querySelectorAll('.period-filter-btn').forEach(btn => {
-                btn.addEventListener('click', () => {
-                    document.querySelectorAll('.period-filter-btn').forEach(b => {
-                        b.className = 'period-filter-btn px-3 py-1.5 text-xs font-medium rounded-lg text-neutral-400 hover:text-neutral-200 transition';
-                    });
-                    btn.className = 'period-filter-btn px-3 py-1.5 text-xs font-medium rounded-lg bg-parchment text-obsidian transition';
-                    
-                    state.currentPeriodFilter = btn.getAttribute('data-period');
-                    renderCategoryBreakdown();
-                });
-            });
-
-            // Filtros de Bitácora
-            document.getElementById('search-history-input').addEventListener('input', (e) => {
-                state.historySearch = e.target.value;
-                renderHistoryTable();
-            });
-
-            document.getElementById('filter-history-category').addEventListener('change', (e) => {
-                state.historyCategoryFilter = e.target.value;
-                renderHistoryTable();
-            });
-
-            // Exportar / Importar JSON
-            document.getElementById('export-json-btn').addEventListener('click', exportBackupJSON);
-            document.getElementById('import-json-input').addEventListener('change', (e) => {
-                if (e.target.files && e.target.files[0]) {
-                    importBackupJSON(e.target.files[0]);
-                    e.target.value = '';
-                }
-            });
-        });
-    </script>
+<body>
+
+<div id="aviso"></div>
+
+<button id="historial" aria-label="Historial"></button>
+
+<main id="lienzo">
+  <div id="crono" class="pausado">00:00:00</div>
+  <input id="etiqueta" type="text" placeholder="actividad (opcional)" autocomplete="off" spellcheck="true" enterkeyhint="done">
+  <button id="guardar" type="button">guardar sesión</button>
+</main>
+
+<div id="panel" role="dialog" aria-label="Historial">
+  <div id="panel-cab">
+    <button id="cerrar-panel" type="button">cerrar</button>
+    <button id="compartir" type="button">compartir .txt</button>
+    <button id="borrar" type="button">borrar todo</button>
+  </div>
+  <div id="lista"></div>
+</div>
+
+<script>
+(function () {
+  var KEY = 'tiempo_sesiones', SKEY = 'tiempo_estado';
+  var cronoEl = document.getElementById('crono');
+  var etiqEl = document.getElementById('etiqueta');
+  var btnGuardar = document.getElementById('guardar');
+  var avisoEl = document.getElementById('aviso');
+  var panel = document.getElementById('panel');
+  var lista = document.getElementById('lista');
+  var btnBorrar = document.getElementById('borrar');
+
+  var tAviso = null, armado = false, tBorrar = null, rafId = null;
+
+  function load(k, d) { try { var v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch (e) { return d; } }
+  function save(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
+  function quitar(k) { try { localStorage.removeItem(k); } catch (e) {} }
+
+  // Estado persistente (sobrevive si cierras la app o bloqueas el teléfono)
+  var estado = load(SKEY, { corriendo: false, inicio: null, acumulado: 0, nota: '' });
+  etiqEl.value = estado.nota || '';
+
+  // Pantalla completa (solo si no está ya instalada como app)
+  var instalada = window.matchMedia('(display-mode: fullscreen)').matches ||
+                  window.matchMedia('(display-mode: standalone)').matches;
+  function inmersivo() {
+    if (instalada) return;
+    var el = document.documentElement;
+    var f = el.requestFullscreen || el.webkitRequestFullscreen;
+    if (f && !document.fullscreenElement && !document.webkitFullscreenElement) {
+      try { var p = f.call(el, { navigationUI: 'hide' }); if (p && p.catch) p.catch(function(){}); } catch (e) {}
+    }
+  }
+  document.addEventListener('pointerdown', inmersivo, { passive: true });
+
+  function pad(n) { return String(n).padStart(2, '0'); }
+  function fmtFecha(d) {
+    return pad(d.getDate()) + '/' + pad(d.getMonth() + 1) + '/' + d.getFullYear() + ' ' + pad(d.getHours()) + ':' + pad(d.getMinutes());
+  }
+  function fmtDuracion(ms) {
+    var totalSeg = Math.floor(ms / 1000);
+    var h = Math.floor(totalSeg / 3600);
+    var m = Math.floor((totalSeg % 3600) / 60);
+    var s = totalSeg % 60;
+    return pad(h) + ':' + pad(m) + ':' + pad(s);
+  }
+
+  function msActuales() {
+    return estado.acumulado + (estado.corriendo && estado.inicio ? (Date.now() - estado.inicio) : 0);
+  }
+
+  function mostrarAviso(txt, ms) {
+    clearTimeout(tAviso);
+    avisoEl.textContent = txt;
+    avisoEl.classList.add('visible');
+    tAviso = setTimeout(function () {
+      avisoEl.classList.remove('visible');
+    }, ms || 1500);
+  }
+
+  function actualizarVista() {
+    var ms = msActuales();
+    cronoEl.textContent = fmtDuracion(ms);
+    cronoEl.classList.toggle('pausado', !estado.corriendo);
+    btnGuardar.classList.toggle('visible', ms >= 1000);
+  }
+
+  function bucle() {
+    actualizarVista();
+    if (estado.corriendo) {
+      rafId = requestAnimationFrame(bucle);
+    }
+  }
+
+  function alternarCrono() {
+    if (estado.corriendo) {
+      estado.acumulado += Date.now() - estado.inicio;
+      estado.inicio = null;
+      estado.corriendo = false;
+      cancelAnimationFrame(rafId);
+      mostrarAviso('pausado', 1000);
+    } else {
+      estado.inicio = Date.now();
+      estado.corriendo = true;
+      bucle();
+    }
+    save(SKEY, estado);
+    actualizarVista();
+  }
+
+  function guardarSesion() {
+    var ms = msActuales();
+    if (ms < 1000) return;
+    cancelAnimationFrame(rafId);
+
+    var sesiones = load(KEY, []);
+    sesiones.push({
+      t: new Date().toISOString(),
+      ms: ms,
+      nota: etiqEl.value.trim()
+    });
+    save(KEY, sesiones);
+
+    estado = { corriendo: false, inicio: null, acumulado: 0, nota: '' };
+    save(SKEY, estado);
+    etiqEl.value = '';
+    actualizarVista();
+    mostrarAviso('guardado');
+  }
+
+  // Tocar cualquier parte del lienzo (excepto el input o el botón guardar) inicia o pausa
+  document.getElementById('lienzo').addEventListener('click', function (e) {
+    if (e.target === etiqEl || e.target === btnGuardar) return;
+    alternarCrono();
+  });
+
+  // Guardar la nota en tiempo real por si se cierra la app
+  etiqEl.addEventListener('input', function () {
+    estado.nota = etiqEl.value;
+    save(SKEY, estado);
+  });
+
+  // Enter en el campo de actividad cierra el teclado
+  etiqEl.addEventListener('keydown', function (e) {
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      etiqEl.blur();
+    }
+  });
+
+  btnGuardar.addEventListener('click', guardarSesion);
+
+  function renderHistorial() {
+    var sesiones = load(KEY, []);
+    lista.innerHTML = '';
+    if (!sesiones.length) {
+      var vacio = document.createElement('div');
+      vacio.className = 'vacio';
+      vacio.textContent = 'aún no hay registros';
+      lista.appendChild(vacio);
+      return;
+    }
+    sesiones.slice().reverse().forEach(function (s) {
+      var item = document.createElement('div');
+      item.className = 'sesion-item';
+
+      var info = document.createElement('div');
+      info.className = 'sesion-info';
+
+      var fecha = document.createElement('div');
+      fecha.className = 'sesion-fecha';
+      fecha.textContent = fmtFecha(new Date(s.t));
+
+      var nota = document.createElement('div');
+      nota.className = 'sesion-nota' + (s.nota ? '' : ' sin-nota');
+      nota.textContent = s.nota || 'sin etiqueta';
+
+      var dur = document.createElement('div');
+      dur.className = 'sesion-duracion';
+      dur.textContent = fmtDuracion(s.ms);
+
+      info.appendChild(fecha);
+      info.appendChild(nota);
+      item.appendChild(info);
+      item.appendChild(dur);
+      lista.appendChild(item);
+    });
+  }
+
+  // Abrir historial con el único botón invisible arriba al centro
+  document.getElementById('historial').addEventListener('click', function () {
+    renderHistorial();
+    panel.classList.add('abierto');
+  });
+
+  document.getElementById('cerrar-panel').addEventListener('click', function () {
+    panel.classList.remove('abierto');
+    clearTimeout(tBorrar);
+    armado = false;
+    btnBorrar.textContent = 'borrar todo';
+  });
+
+  // Compartir como archivo .txt desde el historial
+  document.getElementById('compartir').addEventListener('click', function () {
+    var sesiones = load(KEY, []);
+    if (!sesiones.length) return;
+    var txt = sesiones.map(function (s) {
+      return '[' + fmtFecha(new Date(s.t)) + '] ' + fmtDuracion(s.ms) + (s.nota ? ' — ' + s.nota : '');
+    }).join('\n') + '\n';
+
+    var h = new Date();
+    var nombre = 'tiempo-' + h.getFullYear() + '-' + pad(h.getMonth() + 1) + '-' + pad(h.getDate()) + '.txt';
+    var file = null;
+    try { file = new File([txt], nombre, { type: 'text/plain' }); } catch (e) {}
+
+    if (file && navigator.canShare && navigator.canShare({ files: [file] })) {
+      navigator.share({ files: [file] }).catch(function () {});
+    } else {
+      var blob = new Blob([txt], { type: 'text/plain;charset=utf-8' });
+      var a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = nombre;
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(function () { URL.revokeObjectURL(a.href); }, 2000);
+    }
+  });
+
+  // Borrar todo desde el historial (confirmación con doble toque)
+  btnBorrar.addEventListener('click', function () {
+    if (!load(KEY, []).length) return;
+    if (!armado) {
+      armado = true;
+      btnBorrar.textContent = 'confirmar borrado';
+      tBorrar = setTimeout(function () {
+        armado = false;
+        btnBorrar.textContent = 'borrar todo';
+      }, 3000);
+      return;
+    }
+    clearTimeout(tBorrar);
+    armado = false;
+    btnBorrar.textContent = 'borrar todo';
+    quitar(KEY);
+    renderHistorial();
+  });
+
+  // Al volver a la pestaña/app, sincroniza el tiempo transcurrido
+  document.addEventListener('visibilitychange', function () {
+    if (!document.hidden) actualizarVista();
+  });
+
+  if (estado.corriendo) bucle();
+  else actualizarVista();
+
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', function () {
+      navigator.serviceWorker.register('sw.js').catch(function () {});
+    });
+  }
+})();
+</script>
 </body>
 </html>
